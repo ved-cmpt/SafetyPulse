@@ -45,9 +45,9 @@ test("committee and its first meeting can be created through the forms", async (
   await page.goto("/app/meetings/new");
   await selectByText(page.getByLabel("Committee"), "Records Quality Working Group");
   await page.getByLabel("Title", { exact: false }).first().fill("First working session");
-  await page.getByLabel("Item 1").fill("Agree the review sequence");
+  await page.getByRole("textbox", { name: "Item 1" }).fill("Agree the review sequence");
   await page.getByRole("button", { name: "Add agenda item" }).click();
-  await page.getByLabel("Item 2").fill("Assign record owners");
+  await page.getByRole("textbox", { name: "Item 2" }).fill("Assign record owners");
   await page.getByRole("button", { name: "Schedule meeting" }).click();
   await expect(page).toHaveURL(/\/app\/meetings\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("First working session");
