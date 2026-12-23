@@ -2,6 +2,8 @@
 
 **Corporate HSE program and compliance management, demonstrated with fictional data.**
 
+Live demo: coming soon.
+
 SafetyPulse brings HSE programs, internal obligations and evidence, controlled procedures, stakeholder
 reviews, safety committees, actions, change management, improvement initiatives, dashboards and an
 Excel management workbook into one role-aware workspace. Every visitor gets a private, freshly seeded
@@ -109,6 +111,7 @@ Latest results and measured performance: [docs/qa.md](docs/qa.md).
 * [Architecture](docs/architecture.md): components, tenancy, authorization, integrity, time, metrics, scheduler
 * [Design decisions](docs/decisions.md)
 * [Demo script](docs/demo-script.md): the five guided journeys, persona by persona
+* [Deployment](docs/deployment.md)
 * [QA and test report](docs/qa.md)
 * [Product specification](docs/PROJECT_SPEC.md)
 * API reference: `http://localhost:8080/api/v1/docs` (OpenAPI)
@@ -119,6 +122,7 @@ Latest results and measured performance: [docs/qa.md](docs/qa.md).
 backend/    FastAPI app (app/), Alembic migrations, pytest suite
 frontend/   React + TypeScript SPA, Vitest unit tests, Playwright e2e (frontend/e2e)
 infra/      database init script (creates the test database)
+render.yaml hosting blueprint
 docs/       architecture, decisions, QA, demo script, specification
 compose.yaml, Dockerfile, .env.example, .github/workflows/ci.yml
 ```
@@ -139,8 +143,12 @@ compose.yaml, Dockerfile, .env.example, .github/workflows/ci.yml
 
 ## Deployment
 
-Not deployed. Hosting, a domain and production secrets need the owner's approval and accounts.
-The image is production-ready: multi-stage, non-root, health check, same-origin SPA. Releases follow
-this order: run `alembic upgrade head` as a one-off step, then start the `api` and one `worker` (or
-schedule `python -m app.jobs once` every 15 minutes). See the README deployment notes for
-the release checklist and remaining manual steps.
+`render.yaml` describes a single free Render web service that uses a free Neon PostgreSQL database.
+The container migrates the database before it starts serving and runs the scheduled jobs itself.
+Step-by-step instructions are in [docs/deployment.md](docs/deployment.md).
+
+With Docker Compose the migration step and the scheduler run as separate containers instead.
+
+## License
+
+[MIT](LICENSE)

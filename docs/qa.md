@@ -140,3 +140,28 @@ yet**, because the repository has not been pushed.
 * The persona selector truncates long role labels at narrow widths.
 * No testing with an actual screen reader. Accessibility rests on semantic markup, labels, keyboard
   tests and visible focus.
+
+## Hosted configuration (2026-12-22)
+
+The production image was run as one container with a 512 MB limit behind an HTTPS proxy, with an empty
+PostgreSQL database that required TLS, and with the settings in `render.yaml`.
+
+| Check | Result |
+|---|---|
+| Browser journeys against that container | 13 passed |
+| Backend integration tests | 101 passed |
+| Frontend unit tests | 41 passed |
+| Peak memory during the browser journeys | 175 MB, no out-of-memory kills |
+| Start with the database not ready yet | waited, migrated, then served |
+| Restart with 15 existing workspaces | data kept; reminders and recurrence caught up for all 15 |
+
+Response times with the CPU limited to 0.1, the size of a free instance (single measurements):
+
+| Step | Time |
+|---|---|
+| Container start to first answer | 29 s |
+| Try the demo (creates and seeds a workspace) | 13.8 s |
+| Dashboard | 2.5 s |
+| Excel workbook | 4.6 s |
+
+This was a local simulation. Render and Neon themselves have not been tested yet.
