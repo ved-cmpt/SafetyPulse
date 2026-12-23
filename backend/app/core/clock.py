@@ -48,6 +48,11 @@ def local_date_of(instant: datetime, tz_name: str) -> date:
     return instant.astimezone(ZoneInfo(tz_name)).date()
 
 
+def long_date(d: date) -> str:
+    """Same form as the interface, for example Dec 27, 2026."""
+    return f"{d:%b} {d.day}, {d.year}"
+
+
 def add_months_clamped(anchor: date, months: int) -> date:
     """Add months to an anchor date, clamping to the month end.
 

@@ -7,8 +7,10 @@ import {
   CalendarCheck,
   ClipboardCheck,
   FileText,
+  FolderOpen,
   GitPullRequestArrow,
   LayoutDashboard,
+  Inbox,
   ListChecks,
   LogOut,
   Menu,
@@ -100,6 +102,7 @@ const NAV: Array<{ heading: string; items: NavItem[] }> = [
     heading: "Overview",
     items: [
       { to: "/app/dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, cap: "dashboard.view" },
+      { to: "/app/case", label: "Case study", icon: <FolderOpen className="h-4 w-4" />, cap: "programs.view" },
       { to: "/app/reports", label: "Reports & export", icon: <BarChart3 className="h-4 w-4" />, cap: "reports.view" },
     ],
   },
@@ -116,6 +119,7 @@ const NAV: Array<{ heading: string; items: NavItem[] }> = [
   {
     heading: "Follow-up",
     items: [
+      { to: "/app/queue", label: "Review queue", icon: <Inbox className="h-4 w-4" />, cap: "actions.view" },
       { to: "/app/actions", label: "Actions", icon: <ListChecks className="h-4 w-4" />, cap: "actions.view" },
       { to: "/app/changes", label: "Change management", icon: <GitPullRequestArrow className="h-4 w-4" />, cap: "changes.view" },
       { to: "/app/improvements", label: "Improvements", icon: <TrendingUp className="h-4 w-4" />, cap: "improvements.view" },

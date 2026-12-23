@@ -94,7 +94,7 @@ export function AuditTimeline({ type, id }: { type: string; id: string }) {
                     {e.after ? <span>{e.before ? "" : "Set "}{summarize(e.after)}</span> : null}
                   </p>
                 ) : null}
-                {e.note ? <p className="mt-0.5 text-xs italic text-slate-700">“{e.note}”</p> : null}
+                {e.note ? <p className="mt-0.5 text-xs text-slate-700">{e.note}</p> : null}
               </li>
             ))}
         </ol>

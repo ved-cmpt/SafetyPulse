@@ -60,7 +60,7 @@ export default function ReviewDetailPage() {
           </Notice>
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {r.message ? (
             <Card title="Request message">

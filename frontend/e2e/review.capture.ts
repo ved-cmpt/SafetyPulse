@@ -3,7 +3,7 @@
  *   OUT=../.local/shots/before npx playwright test --config e2e/screenshots.config.ts review
  */
 import { test } from "@playwright/test";
-import { openByCode, startDemo } from "./helpers";
+import { openByCode, startDemo, switchPersona } from "./helpers";
 
 const OUT = process.env.OUT ?? "../.local/shots/review";
 const PAGES: Array<[string, string]> = [
@@ -34,5 +34,32 @@ for (const [size, width, height] of [["1440", 1440, 900], ["390", 390, 844]] as 
       await openByCode(page, code);
       await shot(`rec-${name}`);
     }
+  });
+}
+
+/** Long pages: the viewport is made tall because the app scrolls inside its own frame. */
+for (const [size, width, height] of [["1440", 1440, 3400], ["390", 390, 6200]] as const) {
+  test(`case ${size}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: Math.max(width, 1100), height: 900 });
+    await startDemo(page);
+    await switchPersona(page, "Casey Brooks");
+    const shot = async (name: string) => {
+      await page.setViewportSize({ width, height });
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${OUT}/${name}-${size}.png` });
+    };
+    for (const [name, path] of [["case", "/app/case"], ["case-done", "/app/case/completed"], ["queue", "/app/queue"]]) {
+      await page.goto(path);
+      await shot(name);
+    }
+    for (const [name, code] of [["c-action", "ACT-001"], ["c-action-done", "ACT-101"], ["c-document", "PROC-001"], ["c-change", "CHG-001"], ["c-improvement", "IMP-101"], ["c-improvement-open", "IMP-001"], ["c-meeting", "MTG-101"]]) {
+      await openByCode(page, code);
+      await shot(name);
+    }
+    await openByCode(page, "CHG-001");
+    await page.getByRole("tab", { name: "Communications" }).click();
+    await shot("c-communications");
   });
 }

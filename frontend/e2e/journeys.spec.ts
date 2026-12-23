@@ -117,6 +117,7 @@ test("journey 3: committee decision creates an action that is completed and veri
   await runTransition(page, "Submit for verification", {
     fill: async (d) => {
       await d.getByLabel("Completion summary").fill("Checklist v2 issued to crews on the fictional site.");
+      await d.getByLabel("Evidence reference").fill("DMS-3301 checklist v2 (fictional)");
     },
   });
   await expect(page.getByText("Submitted").first()).toBeVisible();
@@ -176,6 +177,7 @@ test("journey 4: change request through review, implementation, effectiveness an
   await runTransition(page, "Submit for verification", {
     fill: async (d) => {
       await d.getByLabel("Completion summary").fill("Pilot crew used the form for two weeks.");
+      await d.getByLabel("Evidence reference").fill("DMS-3302 pilot log (fictional)");
     },
   });
   await switchPersona(page, "Casey Brooks");

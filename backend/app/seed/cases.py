@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from app.core.clock import long_date
 from app.models import (
     AgendaItem,
     ChangeRequest,
@@ -375,7 +376,7 @@ def completed_case(s: Seeder) -> None:
     s.audit("change_request", chg, "transition:close", "mgr1", s.at(-118), after={"status": "closed"})
     _communications(s, chg, "coord1", -250,
                     {CommunicationAudience.SUPERVISORS: T.SUPERVISORS_101, CommunicationAudience.WORKERS: T.WORKERS_101},
-                    start=s.day(-215).isoformat())  # fmt: skip
+                    start=long_date(s.day(-215)))  # fmt: skip
 
     CR, V = ActionSource.CHANGE_REQUEST, ActionStatus.VERIFIED
     s.fixed["ACT"] = "ACT-102"
@@ -567,7 +568,7 @@ def starting_case(s: Seeder) -> None:
                          ("mgr2", APPROVE, "Bring the exceptions list to the next meeting.", -2)])  # fmt: skip
     _communications(s, chg, "coord1", -6,
                     {CommunicationAudience.SUPERVISORS: T.SUPERVISORS_001, CommunicationAudience.WORKERS: T.WORKERS_001},
-                    start=s.day(start).isoformat(), feedback=s.day(7).isoformat())  # fmt: skip
+                    start=long_date(s.day(start)), feedback=long_date(s.day(7)))  # fmt: skip
     imp = _improvement(
         s, "IMP-001", prog, "Complete records for inspection follow-up",
         "Follow-up records are submitted without evidence, so a verifier has nothing to check (see OBS-001).",

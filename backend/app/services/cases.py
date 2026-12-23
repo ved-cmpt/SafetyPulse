@@ -81,7 +81,11 @@ def fmt(d: date | datetime | None, tz: str) -> str:
         return "not recorded"
     if isinstance(d, datetime):
         d = clock.local_date_of(d, tz)
-    return d.isoformat()
+    return clock.long_date(d)
+
+
+def times(n: int) -> str:
+    return "Once" if n == 1 else "Twice" if n == 2 else f"{n} times"
 
 
 @dataclass
@@ -293,7 +297,9 @@ def _stages(ctx: Ctx, r: CaseRecords) -> list[CaseStage]:
                 status_kind=m.status.value,
                 record_date=clock.local_date_of(m.scheduled_start, tz),
                 decision=" ".join(d.decision_text for d in r.decisions) or "No decision recorded.",
-                evidence=f"{len(r.decisions)} recorded decision(s), each with its own reference.",
+                evidence=", ".join(d.code for d in r.decisions) + ", each linked to its follow-up."
+                if r.decisions
+                else "",
                 review=f"Reviewed {fmt(m.reviewed_at, tz)}, finalized {fmt(m.finalized_at, tz)}."
                 if m.reviewed_at
                 else "Minutes have not been reviewed yet.",
@@ -341,9 +347,9 @@ def _stages(ctx: Ctx, r: CaseRecords) -> list[CaseStage]:
                 next_step=step,
                 blocked=blocked,
                 facts=[
-                    StageFact(label="Evidence", value=evidence_state(a)),
-                    StageFact(label="Returned", value=str(len(returns))),
-                    StageFact(label="Reopened", value=str(a.reopened_count)),
+                    StageFact(label="Status", value=evidence_state(a)),
+                    *([StageFact(label="Returned", value=times(len(returns)))] if returns else []),
+                    *([StageFact(label="Reopened", value=times(a.reopened_count))] if a.reopened_count else []),
                 ],
             )
         )
@@ -382,8 +388,10 @@ def _stages(ctx: Ctx, r: CaseRecords) -> list[CaseStage]:
                 blocked=[] if c.status == ChangeStatus.CLOSED else [f"Closure: {b}" for b in closure.blockers],
                 facts=[
                     StageFact(
-                        label="Rollout actions verified",
-                        value=f"{closure.required_actions_verified} of {closure.required_actions_total}",
+                        label="Rollout",
+                        value=f"{closure.required_actions_verified} of {closure.required_actions_total} verified"
+                        if closure.required_actions_total
+                        else "No actions yet. They are assigned when implementation starts.",
                     )
                 ],
             )
@@ -477,7 +485,7 @@ def _measure(ctx: Ctx, r: CaseRecords) -> CaseMeasure | None:
         baseline_display=f"{i.baseline_value.normalize():f}%",
         baseline_numerator=i.baseline_numerator,
         baseline_denominator=i.baseline_denominator,
-        baseline_period=f"{i.baseline_period_start.isoformat()} to {i.baseline_period_end.isoformat()}",
+        baseline_period=f"{fmt(i.baseline_period_start, ctx.tz)} to {fmt(i.baseline_period_end, ctx.tz)}",
         baseline_source=i.baseline_source,
         target_display=f"{i.target_value.normalize():f}%",
         follow_up_period=follow_up,
@@ -576,7 +584,12 @@ def _steps(ctx: Ctx, r: CaseRecords) -> list[CaseStep]:
         implementing,
         blocked=None if c.status in approved_states else f"{c.code} is not approved yet.",
     )
-    for a_ in pending_reviewers(r.revision_review):
+    rounds = r.revision_review
+    decided = {x.assignment_id for x in rounds.decisions} if rounds else set()
+    first_round = [x for x in rounds.assignments if x.kind == AssignmentKind.REQUIRED] if rounds else []
+    others_waiting = any(x.id not in decided for x in first_round)
+    last = [x for x in rounds.assignments if x.kind == AssignmentKind.FINAL_APPROVER] if rounds else []
+    for a_ in [*first_round, *last]:
         final = a_.kind == AssignmentKind.FINAL_APPROVER
         step(
             f"review_{a_.id}",
@@ -584,8 +597,9 @@ def _steps(ctx: Ctx, r: CaseRecords) -> list[CaseStep]:
             "Compare it with the version in force, then record a decision on this exact text.",
             a_.reviewer_id,
             d,
-            f"/app/reviews/{r.revision_review.id}" if r.revision_review else doc_link,
-            False,
+            f"/app/reviews/{a_.review_id}",
+            a_.id in decided,
+            blocked="The other reviewers decide first." if final and others_waiting else None,
         )
     published = r.proposed is None and any(x.change_request_id == c.id for x in r.revisions if x.published_at)
     publisher = m.committee.coordinator_id

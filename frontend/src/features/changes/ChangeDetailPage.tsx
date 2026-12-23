@@ -10,6 +10,7 @@ import { useMe, useSession } from "../../app/session";
 import { ApprovalTrail, AuditTimeline, MultiUserPicker, signoff, trail, UserSelect } from "../../components/domain";
 import { TransitionBar } from "../../components/TransitionBar";
 import { Button, ButtonLink, Card, Checkbox, DataTable, DefinitionList, ErrorState, LoadingBlock, Notice, PageHeader, RecordLink, Select, StatusBadge, TabPanel, Tabs, TextArea, TextInput } from "../../components/ui";
+import { Communications } from "./Communications";
 import { ChangePipeline } from "./ChangesPage";
 import { ChangeVersionView } from "./ChangeVersionView";
 
@@ -22,7 +23,7 @@ interface ImplAction {
   is_required: boolean;
 }
 
-type Tab = "proposal" | "versions" | "reviews" | "actions" | "closure";
+type Tab = "proposal" | "versions" | "reviews" | "actions" | "communications" | "closure";
 
 function ChangeTrail({ c }: { c: ChangeDetail }) {
   const version = c.versions?.[0];
@@ -106,6 +107,7 @@ export default function ChangeDetailPage() {
           </div>
         );
       case "begin_effectiveness_review":
+        if (c.follow_up_end) return <p className="text-sm text-slate-700">The follow-up period runs from {fmtDate(c.follow_up_start)} to {fmtDate(c.follow_up_end)}. The outcome can be recorded after it ends.</p>;
         return <TextInput label="Effectiveness review due" type="date" value={effDue} onChange={(e) => setEffDue(e.target.value)} />;
       case "record_effectiveness":
         return (
@@ -144,7 +146,7 @@ export default function ChangeDetailPage() {
         return { actions: filled };
       }
       case "begin_effectiveness_review":
-        return { effectiveness_due_date: effDue };
+        return c.follow_up_end ? null : { effectiveness_due_date: effDue };
       case "record_effectiveness":
         if (effResult.trim().length < 3) return "Describe the effectiveness result.";
         if (!effOutcome) return "Choose an outcome.";
@@ -201,10 +203,11 @@ export default function ChangeDetailPage() {
           { id: "versions", label: "Versions", count: c.versions?.length },
           { id: "reviews", label: "Reviews", count: c.reviews?.length },
           { id: "actions", label: "Actions", count: c.actions?.length },
+          { id: "communications", label: "Communications" },
           { id: "closure", label: "Closure checklist" },
         ]}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <TabPanel id={tab}>
             {tab === "proposal" ? <Card>{current ? <ChangeVersionView v={current} /> : <p className="text-sm">No proposal content.</p>}</Card> : null}
@@ -264,6 +267,7 @@ export default function ChangeDetailPage() {
                 ) : null}
               </div>
             ) : null}
+            {tab === "communications" ? <Communications changeId={c.id} canEdit={!c.closed_at && (party || ["hse_coordinator", "hse_manager"].includes(viewer?.role ?? ""))} /> : null}
             {tab === "closure" ? <Card title="Closure readiness">{c.closure ? <ClosureList c={c} /> : <p className="text-sm text-slate-600">The closure checklist applies once implementation has started.</p>}</Card> : null}
           </TabPanel>
         </div>
@@ -278,6 +282,9 @@ export default function ChangeDetailPage() {
                 ["Target date", fmtDate(c.target_date)],
                 ["Approved", fmtDateTime(c.approved_at)],
                 ["Implementation started", fmtDateTime(c.implementation_started_at)],
+                ["Teams affected", c.affected_teams?.length ? c.affected_teams.join(", ") : (current?.affected_departments ?? []).map((d) => d.name).join(", ") || "—"],
+                ["Related action (context only)", c.related_action ? <RecordLink to={`/app/actions/${c.related_action.id}`} code={c.related_action.code} title={c.related_action.title} /> : "—"],
+                ...(c.follow_up_start ? [["Follow-up period", `${fmtDate(c.follow_up_start)} to ${fmtDate(c.follow_up_end)}`] as [string, string]] : []),
                 ["Effectiveness review due", fmtDate(c.effectiveness_due_date)],
                 ["Effectiveness outcome", c.effectiveness_outcome ? label(c.effectiveness_outcome) : "—"],
                 ["Effectiveness result", c.effectiveness_result ?? "—"],

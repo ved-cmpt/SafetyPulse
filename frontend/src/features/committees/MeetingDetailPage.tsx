@@ -72,7 +72,7 @@ export default function MeetingDetailPage() {
           )}
         />
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Agenda meeting={m} canEdit={officer && !readOnly && m.status !== "reviewed"} />
           <Minutes meeting={m} canDraft={officer && !["planned", "canceled", "reviewed"].includes(m.status)} />
@@ -282,7 +282,7 @@ function Minutes({ meeting, canDraft }: { meeting: MeetingDetail; canDraft: bool
             <span>
               by {current.author.display_name} · updated {fmtDateTime(current.updated_at)}
             </span>
-            {current.amendment_reason ? <span className="italic">Amendment: “{current.amendment_reason}”</span> : null}
+            {current.amendment_reason ? <span>Amendment: {current.amendment_reason}</span> : null}
           </div>
           <div className="rounded-md border border-dashed border-slate-300 p-3">
             <Markdown source={current.body_markdown} />

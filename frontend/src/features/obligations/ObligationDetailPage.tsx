@@ -36,7 +36,7 @@ export default function ObligationDetailPage() {
         }
         actions={canEdit ? <ButtonLink to={`/app/obligations/${o.id}/edit`} icon={<Pencil className="h-4 w-4" aria-hidden />}>Edit</ButtonLink> : null}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Obligation details">
             <DefinitionList

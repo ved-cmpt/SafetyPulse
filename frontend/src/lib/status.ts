@@ -51,6 +51,9 @@ const TONES: Record<string, Tone> = {
   proposed: "neutral",
   implementing: "info",
   completed: "success",
+  // feedback
+  accepted_in_part: "success",
+  declined: "muted",
   revise: "warning",
   // priority
   low: "muted",

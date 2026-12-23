@@ -173,7 +173,7 @@ def documentation_completeness(ctx: Ctx, filters: Filters) -> Completeness:
         display,
         f.period_from,
         f.period_to,
-        f"Action completion submissions reviewed {f.period_from.isoformat()} to {f.period_to.isoformat()}",
+        f"Action completion submissions reviewed {clock.long_date(f.period_from)} to {clock.long_date(f.period_to)}",
     )
 
 

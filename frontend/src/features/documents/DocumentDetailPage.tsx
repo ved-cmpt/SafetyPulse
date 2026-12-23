@@ -28,6 +28,7 @@ import {
   TextArea,
   TextInput,
 } from "../../components/ui";
+import { FeedbackTable } from "./Feedback";
 import { MarkdownEditor } from "./MarkdownEditor";
 
 export default function DocumentDetailPage() {
@@ -83,12 +84,13 @@ export default function DocumentDetailPage() {
         </div>
       ) : null}
       <DocumentTrail doc={d} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {d.open_revision ? <OpenRevision doc={d} rev={d.open_revision} /> : null}
           <EffectiveContent doc={d} />
           <History doc={d} revisions={revisions} />
           <Compare doc={d} revisions={revisions} />
+          <FeedbackTable documentId={d.id} revisions={revisions} />
           <DocReviews docId={d.id} />
         </div>
         <div className="space-y-4">

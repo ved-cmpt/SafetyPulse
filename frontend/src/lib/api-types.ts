@@ -1205,6 +1205,179 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cases */
+        get: operations["list_cases_api_v1_cases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Case */
+        get: operations["get_case_api_v1_cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/programs/{program_id}/case-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Program Case Summary */
+        get: operations["program_case_summary_api_v1_programs__program_id__case_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Queue */
+        get: operations["review_queue_api_v1_review_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Feedback */
+        get: operations["list_feedback_api_v1_documents__document_id__feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/document-revisions/{revision_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Feedback */
+        post: operations["add_feedback_api_v1_document_revisions__revision_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Respond To Feedback */
+        patch: operations["respond_to_feedback_api_v1_feedback__feedback_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/communications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Communications */
+        get: operations["list_communications_api_v1_changes__change_id__communications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/changes/{change_id}/communications/{audience}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Communication
+         * @description Drafts only. Nothing is sent.
+         */
+        put: operations["save_communication_api_v1_changes__change_id__communications__audience__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/improvements/{improvement_id}/measurements/calculated": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Calculated Measurement */
+        post: operations["add_calculated_measurement_api_v1_improvements__improvement_id__measurements_calculated_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1319,6 +1492,8 @@ export interface components {
             verified_at: string | null;
             /** Cancel Reason */
             cancel_reason: string | null;
+            /** Reopened Count */
+            reopened_count: number;
             /** Version */
             version: number;
             /**
@@ -1337,6 +1512,11 @@ export interface components {
              * @default []
              */
             events: components["schemas"]["ActionEventOut"][];
+            /**
+             * Submissions
+             * @default []
+             */
+            submissions: components["schemas"]["ActionSubmissionOut"][];
         };
         /** ActionEventOut */
         ActionEventOut: {
@@ -1405,6 +1585,8 @@ export interface components {
             verified_at: string | null;
             /** Cancel Reason */
             cancel_reason: string | null;
+            /** Reopened Count */
+            reopened_count: number;
             /** Version */
             version: number;
             /**
@@ -1429,6 +1611,32 @@ export interface components {
          * @enum {string}
          */
         ActionStatus: "open" | "in_progress" | "submitted" | "verified" | "canceled";
+        /** ActionSubmissionOut */
+        ActionSubmissionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Attempt */
+            attempt: number;
+            /** Summary */
+            summary: string;
+            /** Evidence Reference */
+            evidence_reference: string | null;
+            submitted_by: components["schemas"]["UserRef"];
+            /**
+             * Submitted At
+             * Format: date-time
+             */
+            submitted_at: string;
+            decision: components["schemas"]["SubmissionDecision"] | null;
+            reviewer: components["schemas"]["UserRef"] | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Decision Reason */
+            decision_reason: string | null;
+        };
         /** ActionTransition */
         ActionTransition: {
             /** Transition */
@@ -1442,6 +1650,8 @@ export interface components {
             reason?: string | null;
             /** Completion Summary */
             completion_summary?: string | null;
+            /** Evidence Reference */
+            evidence_reference?: string | null;
         };
         /** ActionUpdate */
         ActionUpdate: {
@@ -1603,6 +1813,218 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * CalculatedMeasurementIn
+         * @description The server calculates the value; the client only chooses a period that has ended.
+         */
+        CalculatedMeasurementIn: {
+            /** Expected Version */
+            expected_version?: number | null;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * Assessment
+             * @default
+             */
+            assessment: string;
+        };
+        /**
+         * CaseKind
+         * @enum {string}
+         */
+        CaseKind: "starting" | "completed";
+        /** CaseMeasure */
+        CaseMeasure: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Definition */
+            definition: string;
+            /** Baseline Display */
+            baseline_display: string;
+            /** Baseline Numerator */
+            baseline_numerator: number | null;
+            /** Baseline Denominator */
+            baseline_denominator: number | null;
+            /** Baseline Period */
+            baseline_period: string;
+            /** Baseline Source */
+            baseline_source: string;
+            /** Target Display */
+            target_display: string;
+            /** Follow Up Period */
+            follow_up_period: string;
+            /** Result Display */
+            result_display: string | null;
+            /** Result Numerator */
+            result_numerator: number | null;
+            /** Result Denominator */
+            result_denominator: number | null;
+            /** Result Source */
+            result_source: string | null;
+            /** Outcome */
+            outcome: string;
+            /** Pending */
+            pending: boolean;
+            /** Limits */
+            limits: string;
+        };
+        /** CaseOut */
+        CaseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["CaseKind"];
+            /** Title */
+            title: string;
+            program: components["schemas"]["ProgramRef"];
+            /** Link */
+            link: string;
+        };
+        /**
+         * CaseStage
+         * @description One stage of the case. When the persona may not open the record, only its name and the reason are given.
+         */
+        CaseStage: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Code */
+            code?: string | null;
+            /** Link */
+            link?: string | null;
+            /**
+             * Restricted
+             * @default false
+             */
+            restricted: boolean;
+            /** Status */
+            status?: string | null;
+            /** Status Kind */
+            status_kind?: string | null;
+            /** Record Date */
+            record_date?: string | null;
+            /**
+             * Decision
+             * @default
+             */
+            decision: string;
+            /**
+             * Evidence
+             * @default
+             */
+            evidence: string;
+            /**
+             * Review
+             * @default
+             */
+            review: string;
+            /**
+             * Next Step
+             * @default
+             */
+            next_step: string;
+            /**
+             * Blocked
+             * @default []
+             */
+            blocked: string[];
+            /**
+             * Facts
+             * @default []
+             */
+            facts: components["schemas"]["StageFact"][];
+        };
+        /** CaseStep */
+        CaseStep: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            persona: components["schemas"]["UserRef"] | null;
+            /** Code */
+            code: string;
+            /** Link */
+            link: string;
+            /** Done */
+            done: boolean;
+            /** Blocked */
+            blocked?: string | null;
+        };
+        /** CaseSummary */
+        CaseSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["CaseKind"];
+            /** Title */
+            title: string;
+            program: components["schemas"]["ProgramRef"];
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Gap */
+            gap: string | null;
+            /** Objective */
+            objective: string;
+            /** Recommendation */
+            recommendation: string | null;
+            /** Decision Needed */
+            decision_needed: string | null;
+            /** Affected Teams */
+            affected_teams: string[];
+            /** Original Note */
+            original_note?: string | null;
+            /** Original Status */
+            original_status?: string | null;
+            /**
+             * Missing Fields
+             * @default []
+             */
+            missing_fields: string[];
+            /**
+             * Open Questions
+             * @default []
+             */
+            open_questions: string[];
+            /** Stages */
+            stages: components["schemas"]["CaseStage"][];
+            /** Steps */
+            steps: components["schemas"]["CaseStep"][];
+            measure: components["schemas"]["CaseMeasure"] | null;
+            /** Restricted Records */
+            restricted_records: number;
+            other_case?: components["schemas"]["CaseOut"] | null;
+            /** Document Id */
+            document_id?: string | null;
+            /** Meeting Id */
+            meeting_id?: string | null;
+            /** Change Id */
+            change_id?: string | null;
+        };
         /** ChangeCreate */
         ChangeCreate: {
             /**
@@ -1738,6 +2160,12 @@ export interface components {
             closed_at: string | null;
             /** External Reference */
             external_reference: string | null;
+            /** Affected Teams */
+            affected_teams: string[];
+            /** Follow Up Start */
+            follow_up_start: string | null;
+            /** Follow Up End */
+            follow_up_end: string | null;
             /** Version */
             version: number;
             /**
@@ -1766,6 +2194,7 @@ export interface components {
              */
             reviews: components["schemas"]["ReviewBrief"][];
             closure?: components["schemas"]["ClosureCheck"] | null;
+            related_action?: components["schemas"]["ActionBrief"] | null;
         };
         /** ChangeOut */
         ChangeOut: {
@@ -1805,6 +2234,12 @@ export interface components {
             closed_at: string | null;
             /** External Reference */
             external_reference: string | null;
+            /** Affected Teams */
+            affected_teams: string[];
+            /** Follow Up Start */
+            follow_up_start: string | null;
+            /** Follow Up End */
+            follow_up_end: string | null;
             /** Version */
             version: number;
             /**
@@ -2255,6 +2690,41 @@ export interface components {
             /** Program Ids */
             program_ids?: string[] | null;
         };
+        /**
+         * CommunicationAudience
+         * @enum {string}
+         */
+        CommunicationAudience: "supervisors" | "workers";
+        /** CommunicationIn */
+        CommunicationIn: {
+            /** Expected Version */
+            expected_version?: number | null;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /** CommunicationOut */
+        CommunicationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            audience: components["schemas"]["CommunicationAudience"];
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            updated_by: components["schemas"]["UserRef"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /** DecisionActionIn */
         DecisionActionIn: {
             /** Title */
@@ -2552,6 +3022,70 @@ export interface components {
             /** Decision Reason */
             decision_reason: string | null;
         };
+        /**
+         * FeedbackDisposition
+         * @enum {string}
+         */
+        FeedbackDisposition: "open" | "accepted" | "accepted_in_part" | "declined";
+        /** FeedbackIn */
+        FeedbackIn: {
+            /** Comment */
+            comment: string;
+        };
+        /** FeedbackOut */
+        FeedbackOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Revision Id
+             * Format: uuid
+             */
+            revision_id: string;
+            /** Revision Label */
+            revision_label: string;
+            reviewer: components["schemas"]["UserRef"];
+            /** Reviewer Role */
+            reviewer_role: string;
+            /** Comment */
+            comment: string;
+            /** Response */
+            response: string;
+            disposition: components["schemas"]["FeedbackDisposition"];
+            /** Resulting Section */
+            resulting_section: string;
+            /** Resolved Revision Id */
+            resolved_revision_id: string | null;
+            /** Resolved Revision Label */
+            resolved_revision_label: string | null;
+            responded_by: components["schemas"]["UserRef"] | null;
+            /** Responded At */
+            responded_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Version */
+            version: number;
+        };
+        /** FeedbackResponseIn */
+        FeedbackResponseIn: {
+            /** Expected Version */
+            expected_version?: number | null;
+            /** Response */
+            response: string;
+            disposition: components["schemas"]["FeedbackDisposition"];
+            /**
+             * Resulting Section
+             * @default
+             */
+            resulting_section: string;
+            /** Resolved Revision Id */
+            resolved_revision_id?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2685,6 +3219,14 @@ export interface components {
             lessons_learned: string;
             /** Revise Reason */
             revise_reason: string | null;
+            /** Metric Key */
+            metric_key: string | null;
+            /** Baseline Numerator */
+            baseline_numerator: number | null;
+            /** Baseline Denominator */
+            baseline_denominator: number | null;
+            /** Baseline Source */
+            baseline_source: string;
             /** External Reference */
             external_reference: string | null;
             /** Approved At */
@@ -2765,6 +3307,14 @@ export interface components {
             lessons_learned: string;
             /** Revise Reason */
             revise_reason: string | null;
+            /** Metric Key */
+            metric_key: string | null;
+            /** Baseline Numerator */
+            baseline_numerator: number | null;
+            /** Baseline Denominator */
+            baseline_denominator: number | null;
+            /** Baseline Source */
+            baseline_source: string;
             /** External Reference */
             external_reference: string | null;
             /** Approved At */
@@ -2893,6 +3443,12 @@ export interface components {
              * Format: date
              */
             period_end: string;
+            /** Numerator */
+            numerator: number | null;
+            /** Denominator */
+            denominator: number | null;
+            /** Source */
+            source: string;
             /** Evidence */
             evidence: string;
             /** Assessment */
@@ -3628,6 +4184,11 @@ export interface components {
             job_title: string;
             /** Username */
             username: string;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
             department: components["schemas"]["DeptRef"];
             /** Persona Summary */
             persona_summary: string;
@@ -3721,6 +4282,7 @@ export interface components {
             archive_reason: string | null;
             /** Activated At */
             activated_at: string | null;
+            activated_by?: components["schemas"]["UserRef"] | null;
             /** Activation Requested At */
             activation_requested_at: string | null;
             /** Objectives */
@@ -3898,6 +4460,32 @@ export interface components {
             success_measures?: string | null;
             /** Objectives */
             objectives?: components["schemas"]["ObjectiveIn"][] | null;
+        };
+        /** QueueItem */
+        QueueItem: {
+            /**
+             * Record Id
+             * Format: uuid
+             */
+            record_id: string;
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Owner */
+            owner: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Status */
+            status: string;
+            /** Flags */
+            flags: string[];
+            /** Detail */
+            detail: string;
+            /** Link */
+            link: string;
         };
         /**
          * Recurrence
@@ -4125,6 +4713,24 @@ export interface components {
              */
             awaiting_me: boolean;
         };
+        /** ReviewQueue */
+        ReviewQueue: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Items */
+            items: components["schemas"]["QueueItem"][];
+            /** Total Records */
+            total_records: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Note */
+            note: string;
+        };
         /**
          * ReviewStatus
          * @enum {string}
@@ -4336,6 +4942,18 @@ export interface components {
             /** Link */
             link: string;
         };
+        /** StageFact */
+        StageFact: {
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * SubmissionDecision
+         * @enum {string}
+         */
+        SubmissionDecision: "verified" | "returned";
         /** UserCreateIn */
         UserCreateIn: {
             /** Display Name */
@@ -7251,6 +7869,325 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImprovementDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cases_api_v1_cases_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseOut"][];
+                };
+            };
+        };
+    };
+    get_case_api_v1_cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    program_case_summary_api_v1_programs__program_id__case_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                program_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_queue_api_v1_review_queue_get: {
+        parameters: {
+            query?: {
+                flag?: ("open" | "overdue" | "returned" | "missing_documentation" | "reopened") | null;
+                department_id?: string | null;
+                program_id?: string | null;
+                owner_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_feedback_api_v1_documents__document_id__feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_feedback_api_v1_document_revisions__revision_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                revision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    respond_to_feedback_api_v1_feedback__feedback_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackResponseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_communications_api_v1_changes__change_id__communications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunicationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_communication_api_v1_changes__change_id__communications__audience__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: string;
+                audience: components["schemas"]["CommunicationAudience"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_calculated_measurement_api_v1_improvements__improvement_id__measurements_calculated_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                improvement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalculatedMeasurementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

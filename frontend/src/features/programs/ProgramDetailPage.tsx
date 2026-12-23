@@ -113,7 +113,7 @@ export default function ProgramDetailPage() {
       />
       <TabPanel id={tab}>
         {tab === "overview" ? (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid items-start gap-4 lg:grid-cols-3">
             <div className="space-y-4 lg:col-span-2">
               <Card title="Program details">
                 <DefinitionList

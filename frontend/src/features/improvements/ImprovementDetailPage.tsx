@@ -37,7 +37,7 @@ export default function ImprovementDetailPage() {
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const i = q.data;
   const isEditor = !!viewer && (i.owner.id === viewer.id || ["hse_coordinator", "hse_manager"].includes(viewer.role));
-  const canMeasure = isEditor && ["implementing", "effectiveness_review", "approved", "revise"].includes(i.status);
+  const canMeasure = isEditor && ["implementing", "effectiveness_review", "revise"].includes(i.status);
   const series = [
     { label: `Baseline (${fmtDate(i.baseline_period_end)})`, value: Number(i.baseline_value) },
     ...(i.measurements ?? [])
@@ -60,7 +60,7 @@ export default function ImprovementDetailPage() {
           <>
             {canMeasure ? (
               <Button icon={<Plus className="h-4 w-4" aria-hidden />} onClick={() => setAddOpen(true)}>
-                Record measurement
+                {i.metric_key ? "Calculate result" : "Record measurement"}
               </Button>
             ) : null}
             <TransitionBar
@@ -83,7 +83,7 @@ export default function ImprovementDetailPage() {
           </Notice>
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Measured results">
             <div className="grid grid-cols-3 gap-3 text-center">
@@ -111,14 +111,14 @@ export default function ImprovementDetailPage() {
                     <XAxis dataKey="label" fontSize={11} />
                     <YAxis fontSize={11} />
                     <Tooltip />
-                    <ReferenceLine y={Number(i.target_value)} stroke="#0f766e" strokeDasharray="6 3" label={{ value: "Target", fontSize: 11, fill: "#0f766e" }} />
-                    <Line type="monotone" dataKey="value" name={i.metric_name} stroke="#1e3a8a" strokeWidth={2} />
+                    <ReferenceLine y={Number(i.target_value)} stroke="#0f766e" strokeDasharray="6 3" label={{ value: "Target", position: "insideBottomLeft", fontSize: 11, fill: "#0f766e" }} />
+                    <Line type="monotone" dataKey="value" name={i.metric_name} stroke="#1f2937" strokeWidth={2} isAnimationActive={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
             ) : null}
             <p className="mt-2 text-xs text-slate-600">
-              Metric: <strong>{i.metric_name}</strong> — {i.metric_definition}. Baseline window {fmtDate(i.baseline_period_start)} – {fmtDate(i.baseline_period_end)}. A change in the metric does not by itself show that the intervention caused it.
+              Metric: <strong>{i.metric_name}</strong> — {i.metric_definition.replace(/\.$/, "")}. Baseline window {fmtDate(i.baseline_period_start)} – {fmtDate(i.baseline_period_end)}. A change in the metric does not by itself show that the intervention caused it.
             </p>
             {i.measurements?.length ? (
               <div className="mt-3">
@@ -129,7 +129,8 @@ export default function ImprovementDetailPage() {
                   columns={[
                     { header: "Period", cell: (m) => `${fmtDate(m.period_start)} – ${fmtDate(m.period_end)}` },
                     { header: "Value", cell: (m) => `${Number(m.value)} ${m.unit}` },
-                    { header: "Evidence", cell: (m) => m.evidence },
+                    ...(i.metric_key ? [{ header: "Count", cell: (m: Measurement) => (m.denominator ? `${m.numerator} of ${m.denominator}` : "—") }] : []),
+                    { header: "Evidence", cell: (m) => m.source || m.evidence },
                     { header: "Assessment", cell: (m) => m.assessment || "—", hideSm: true },
                     { header: "Recorded by", cell: (m) => `${m.recorded_by.display_name}, ${fmtDateTime(m.created_at)}`, hideSm: true },
                   ]}
@@ -176,8 +177,48 @@ export default function ImprovementDetailPage() {
         </div>
         <AuditTimeline type="improvement" id={i.id} />
       </div>
-      {addOpen ? <MeasurementDialog imp={i} onClose={() => setAddOpen(false)} /> : null}
+      {addOpen && i.metric_key ? <CalculateDialog imp={i} onClose={() => setAddOpen(false)} /> : null}
+      {addOpen && !i.metric_key ? <MeasurementDialog imp={i} onClose={() => setAddOpen(false)} /> : null}
     </>
+  );
+}
+
+type Measurement = NonNullable<ImprovementDetail["measurements"]>[number];
+
+/** The value is worked out on the server from reviewed submissions, so there is no value to type. */
+function CalculateDialog({ imp, onClose }: { imp: ImprovementDetail; onClose: () => void }) {
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [assessment, setAssessment] = useState("");
+  const m = useAction(() => api.post(`/improvements/${imp.id}/measurements/calculated`, { expected_version: imp.version, period_start: start, period_end: end, assessment }), { success: "Result calculated", onSuccess: onClose });
+  const fe = m.error instanceof ApiError ? m.error.fieldErrors : {};
+  const warnings = measurementWarnings(imp, imp.unit, start, end);
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={`Calculate ${imp.metric_name.toLowerCase()}`}
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" loading={m.isPending} disabled={!start || !end || warnings.length > 0} onClick={() => m.mutate(undefined)}>
+            Calculate
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-3 text-sm text-slate-700">Choose a period that has ended and is about as long as the baseline. The rate is calculated from completion submissions reviewed in that period.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextInput label="Period start" type="date" required value={start} onChange={(e) => setStart(e.target.value)} error={fe.period_start} />
+        <TextInput label="Period end" type="date" required value={end} onChange={(e) => setEnd(e.target.value)} error={fe.period_end} />
+        <TextArea label="Assessment (optional)" wrapperClassName="sm:col-span-2" value={assessment} onChange={(e) => setAssessment(e.target.value)} />
+      </div>
+      {warnings.length ? (
+        <div className="mt-3">
+          <Notice tone="warning">{warnings.join(" ")}</Notice>
+        </div>
+      ) : null}
+    </Dialog>
   );
 }
 

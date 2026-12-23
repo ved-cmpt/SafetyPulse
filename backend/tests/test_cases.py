@@ -166,7 +166,9 @@ def test_starting_case_can_be_worked_to_the_follow_up_gate(demo: Demo):
     minutes_before = demo.get(f"/meetings/{meeting_id}")["minutes"][0]["body_markdown"]
 
     # the draft cannot be published before its change is decided, even once the revision itself is approved
-    review_id = next(x for x in s["steps"] if x["title"] == "Review the procedure revision")["link"].rsplit("/", 1)[-1]
+    review_id = next(x for x in s["steps"] if x["title"] == "Review the procedure revision" and not x["done"])[
+        "link"
+    ].rsplit("/", 1)[-1]
     for who in ("coord2", "mgr1"):
         demo.as_(who)
         r = demo.get(f"/reviews/{review_id}")
@@ -261,7 +263,7 @@ def test_feedback_is_tied_to_a_revision_and_answered_by_someone_else(demo: Demo)
     assert {r["resolved_revision_label"] for r in rows} == {"3.0"}
     assert all(r["resulting_section"] and r["response"] and r["reviewer_role"] for r in rows)
 
-    step = next(x for x in s["steps"] if x["title"] == "Review the procedure revision")
+    step = next(x for x in s["steps"] if x["title"] == "Review the procedure revision" and not x["done"])
     review_id = step["link"].rsplit("/", 1)[-1]
     demo.as_("coord2")
     r = demo.get(f"/reviews/{review_id}")

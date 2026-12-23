@@ -23,6 +23,7 @@ from datetime import timedelta
 
 from sqlalchemy import delete, func, select
 
+from app.core.clock import long_date
 from app.core.errors import Conflict, Forbidden, ValidationFailed, invalid_transition
 from app.models import (
     ChangeAffectedDepartment,
@@ -302,7 +303,7 @@ def closure_check(ctx: Ctx, change: ChangeRequest) -> ClosureCheck:
     blockers: list[str] = []
     if change.effectiveness_result is None:
         waiting = (
-            f" The follow-up period ends on {change.follow_up_end.isoformat()}."
+            f" The follow-up period ends on {long_date(change.follow_up_end)}."
             if change.follow_up_end and ctx.today() <= change.follow_up_end
             else ""
         )
@@ -535,6 +536,11 @@ def transition_change(ctx: Ctx, change_id: uuid.UUID, data: ChangeTransition) ->
             raise invalid_transition(change.status, t)
         if not _can_edit(ctx, change):
             raise Forbidden("Only the change owner or HSE coordination can begin the effectiveness review.")
+        if change.follow_up_end and data.effectiveness_due_date and data.effectiveness_due_date <= change.follow_up_end:
+            raise ValidationFailed(
+                f"The review must be due after the follow-up period ends on {long_date(change.follow_up_end)}",
+                field_errors={"effectiveness_due_date": "Choose a date after the follow-up period"},
+            )
         change.status = S.EFFECTIVENESS_REVIEW
         change.effectiveness_due_date = data.effectiveness_due_date or (
             change.follow_up_end + timedelta(days=7)
@@ -548,7 +554,7 @@ def transition_change(ctx: Ctx, change_id: uuid.UUID, data: ChangeTransition) ->
             raise Forbidden("Only the change owner or HSE coordination can record the effectiveness review.")
         if change.follow_up_end and ctx.today() <= change.follow_up_end:
             raise Conflict(
-                f"The follow-up period runs until {change.follow_up_end.isoformat()}. "
+                f"The follow-up period runs until {long_date(change.follow_up_end)}. "
                 "The outcome stays pending until it has ended.",
                 code="follow_up_open",
             )

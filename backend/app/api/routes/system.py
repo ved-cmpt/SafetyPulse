@@ -27,7 +27,9 @@ from app.models import (
     DepartmentMembership,
     Document,
     DocumentRevision,
+    ExternalReference,
     Improvement,
+    ImprovementCase,
     Meeting,
     MeetingDecision,
     Notification,
@@ -40,7 +42,7 @@ from app.models import (
 )
 from app.models.enums import ACTION_TERMINAL, OccurrenceStatus, Role
 from app.schemas.common import AuditEventOut, DeptRef, Page, UserRef
-from app.services import access, demo, metrics
+from app.services import access, cases, demo, metrics
 from app.services.context import Ctx, consume_record_quota
 from app.services.records import audit, rate_limit
 
@@ -866,6 +868,18 @@ def search(ctx: CtxDep, q: str = Query(min_length=2, max_length=80)) -> dict[str
                 {"type": kind, "id": str(row.id), "code": row.code, "title": label(row), "link": link.format(id=row.id)}
             )
 
+    for ref in ctx.db.scalars(
+        select(ExternalReference)
+        .where(
+            access.scoped(ctx, ExternalReference),
+            or_(ExternalReference.title.ilike(like), ExternalReference.code.ilike(like)),
+        )
+        .limit(5)
+    ):
+        case = ctx.db.scalar(select(ImprovementCase).where(ImprovementCase.external_reference_id == ref.id))
+        if case is not None:
+            link = cases.case_out(ctx, case).link
+            results.append({"type": "reference", "id": str(ref.id), "code": ref.code, "title": ref.title, "link": link})
     add("program", Program, [Program.name, Program.code], lambda r: r.name, "/app/programs/{id}")
     add(
         "obligation",

@@ -3,6 +3,15 @@ import type { components } from "./api-types";
 
 type S = components["schemas"];
 
+export type ActionSubmissionOut = S["ActionSubmissionOut"];
+export type CaseOut = S["CaseOut"];
+export type CaseStage = S["CaseStage"];
+export type CaseStep = S["CaseStep"];
+export type CaseSummary = S["CaseSummary"];
+export type CommunicationOut = S["CommunicationOut"];
+export type FeedbackOut = S["FeedbackOut"];
+export type QueueItem = S["QueueItem"];
+export type ReviewQueue = S["ReviewQueue"];
 export type ActionBrief = S["ActionBrief"];
 export type ActionCategory = S["ActionCategory"];
 export type ActionCreate = S["ActionCreate"];

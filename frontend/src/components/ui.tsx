@@ -154,7 +154,7 @@ export function Card({ title, actions, children, className, bodyClassName }: { t
           {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
         </div>
       ) : null}
-      <div className={cx("p-4", bodyClassName)}>{children}</div>
+      <div className={bodyClassName ?? "p-4"}>{children}</div>
     </section>
   );
 }

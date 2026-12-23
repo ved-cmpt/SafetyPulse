@@ -38,7 +38,7 @@ export default function CommitteeDetailPage() {
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Purpose">
             <p className="whitespace-pre-line text-sm">{c.purpose || "—"}</p>
