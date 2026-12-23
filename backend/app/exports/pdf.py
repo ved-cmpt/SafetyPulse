@@ -23,6 +23,7 @@ from reportlab.platypus import (
     BaseDocTemplate,
     Flowable,
     Frame,
+    KeepTogether,
     ListFlowable,
     ListItem,
     PageTemplate,
@@ -152,7 +153,7 @@ def render_pdf(m: DocumentModel) -> bytes:
         Paragraph(_markup(m.title), STYLES["title"]),
         Paragraph(_markup(m.subtitle), STYLES["subtitle"]),
     ]
-    for b in m.blocks:
+    for n, b in enumerate(m.blocks):
         if isinstance(b, Heading):
             story.append(Paragraph(_markup(b.text), STYLES[f"h{min(b.level, 3)}"]))
         elif isinstance(b, Para):
@@ -160,10 +161,12 @@ def render_pdf(m: DocumentModel) -> bytes:
         elif isinstance(b, Bullets):
             items = [ListItem(Paragraph(_markup(t), _s("li", 9.6, after=2)), leftIndent=16) for t in b.items]
             kind = {"bulletType": "1", "bulletFormat": "%s."} if b.numbered else {"bulletType": "bullet", "start": "•"}
-            story += [
-                ListFlowable(items, leftIndent=16, bulletFontName="Sans", bulletFontSize=9.6, **kind),
-                Spacer(1, 4),
-            ]
+            listing = ListFlowable(items, leftIndent=16, bulletFontName="Sans", bulletFontSize=9.6, **kind)
+            if n and isinstance(m.blocks[n - 1], Heading) and len(items) <= 6:
+                story.append(KeepTogether([story.pop(), listing]))  # a short list stays with its heading
+            else:
+                story.append(listing)
+            story.append(Spacer(1, 4))
         elif isinstance(b, Grid):
             story += [_table(b, WIDTH, STYLES["cell"], STYLES["label"]), Spacer(1, 8)]
         elif isinstance(b, PageBreak):

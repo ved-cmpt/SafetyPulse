@@ -687,7 +687,7 @@ def briefing(ctx: Ctx, change_id: uuid.UUID, revision: int | None = None) -> Dec
                 Grid(
                     rows,
                     ["Attempt", "Submitted by", "Evidence", "Decision", "Reason"],
-                    (1.1, 2.1, 2.3, 2.5, 3.4),
+                    (1.3, 2.1, 2.3, 2.4, 3.3),
                     f"Submissions for {action.code}",
                 ),
                 "Each attempt stays on the record with its own decision. The verifier did not do the work.",

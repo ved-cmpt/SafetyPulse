@@ -44,7 +44,7 @@ def _title(w: SheetWriter, title: str, note: str) -> None:
 def _wrap(w: SheetWriter, first: int, last: int, columns: int) -> None:
     for row in w.ws.iter_rows(min_row=first, max_row=last, max_col=columns):
         for cell in row:
-            cell.alignment = Alignment(wrap_text=True, vertical="top")
+            cell.alignment = Alignment(horizontal="left", wrap_text=True, vertical="top")
 
 
 def _bar(title: str, y_title: str | None, width: float = 17, height: float = 7.5) -> BarChart:
@@ -358,7 +358,7 @@ def quality_sheet(
     for cells in ws.iter_rows(min_row=5, max_row=row, min_col=3, max_col=5):
         for cell in cells:
             if isinstance(cell.value, str) and (cell.column == 5 or cell.row < 9):
-                cell.alignment = Alignment(indent=1)
+                cell.alignment = Alignment(horizontal="left", indent=1)
             elif cell.column == 4 and str(cell.value).startswith("=IF"):
                 cell.alignment = Alignment(horizontal="right")
     for letter, width in zip("ABCDE", (48, 16, 16, 13, 90), strict=True):

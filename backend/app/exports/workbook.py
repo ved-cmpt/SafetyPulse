@@ -14,6 +14,8 @@
 from __future__ import annotations
 
 import io
+import re
+import zipfile
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -119,14 +121,14 @@ class SheetWriter:
         ):
             cell.value = float(value) if isinstance(value, Decimal) else value
             cell.number_format = {"int": "0", "number": "0.0###", "percent": "0.0"}[kind]
+            cell.alignment = Alignment(horizontal="right", vertical="top", indent=1)
         else:
             text = safe_text(value.value if hasattr(value, "value") and not isinstance(value, str) else str(value))
             cell.value = text
             cell.data_type = "s"  # never a formula, even if it starts with "="
             if is_formula_like(text):
                 cell.quotePrefix = True  # type: ignore[attr-defined]
-            if len(text) > 80:
-                cell.alignment = Alignment(wrap_text=True, vertical="top")
+            cell.alignment = Alignment(wrap_text=len(text) > 80, vertical="top")
 
     def formula(self, row: int, col: int, expression: str, number_format: str = "0") -> None:
         cell = self.ws.cell(row=row, column=col, value=expression)
@@ -172,9 +174,13 @@ class SheetWriter:
                 (len(str(self.ws.cell(row=r, column=i).value or "")) for r in range(2, min(count, 200) + 2)), default=0
             )
             natural = {"date": 12, "datetime": 17}.get(col.kind, min(longest + 2, 60))
-            self.ws.column_dimensions[get_column_letter(i)].width = col.width or max(
-                natural, len(col.header) / 2 + 5, 11
-            )
+            width = col.width or max(natural, len(col.header) / 2 + 5, 11)
+            self.ws.column_dimensions[get_column_letter(i)].width = width
+            if col.kind == "text":
+                for r in range(2, count + 2):
+                    cell = self.ws.cell(row=r, column=i)
+                    if len(str(cell.value or "")) > width - 1:
+                        cell.alignment = Alignment(wrap_text=True, vertical="top")
         return count
 
 
@@ -663,7 +669,10 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
         w.put(row, 5, "As of now" if m.semantics == "as_of_now" else "Reporting period")
         w.put(row, 6, m.definition + (f" {m.note}" if m.note else ""))
         for i in range(1, 7):
-            ov.cell(row=row, column=i).alignment = Alignment(wrap_text=i == 6, vertical="top", indent=int(i == 5))
+            side = "right" if 2 <= i <= 4 else "left"
+            ov.cell(row=row, column=i).alignment = Alignment(
+                horizontal=side, wrap_text=i == 6, vertical="top", indent=int(2 <= i <= 5)
+            )
     w.add_table("KpiTable", kpi_header_row, len(headers), row)
     row += 2
     w.put(row, 1, "Rows per sheet")
@@ -712,7 +721,29 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
     wb.properties.lastModifiedBy = AUTHOR
     buf = io.BytesIO()
     wb.save(buf)
-    return buf.getvalue(), counts, dash
+    return _describe_charts(buf.getvalue()), counts, dash
+
+
+CHART_TEXT = {
+    "Documentation completeness": "Bar chart of documentation completeness by period, beside the illustrative target.",
+    "Actions with an exception flag": "Bar chart of the number of actions with each exception flag.",
+}
+
+
+def _describe_charts(data: bytes) -> bytes:
+    """Add alternative text to the charts. The workbook library has no setting for it."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as src, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as dst:
+        for item in src.infolist():
+            body = src.read(item)
+            if item.filename.startswith("xl/drawings/drawing"):
+                links = src.read(item.filename.replace("drawings/", "drawings/_rels/") + ".rels").decode()
+                chart = src.read("xl/" + re.findall(r"charts/chart\d+\.xml", links)[0]).decode()
+                text = next(t for title, t in CHART_TEXT.items() if title in chart)
+                described = f'\\1 descr="{text} The table on this sheet holds the values."'
+                body = re.sub(r'(<(?:\w+:)?cNvPr id="\d+" name="[^"]*")', described, body.decode()).encode()
+            dst.writestr(item, body)
+    return out.getvalue()
 
 
 def filename_for(today: date) -> str:

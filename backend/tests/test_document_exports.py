@@ -258,3 +258,10 @@ def test_markdown_and_clipping_helpers():
     assert [type(b).__name__ for b in blocks] == ["Para", "Bullets", "Bullets", "Para"]
     assert blocks[0].text == "One two" and blocks[1].numbered and not blocks[2].numbered
     assert clip("word " * 50, 40, "CHG-1").endswith("(full text in CHG-1)") and clip("short", 40, "X") == "short"
+
+
+def test_workbook_charts_have_their_own_text(demo: Demo):
+    z = zipfile.ZipFile(io.BytesIO(demo.request("GET", "/exports/management-workbook").content))
+    drawings = [z.read(n).decode() for n in sorted(z.namelist()) if n.startswith("xl/drawings/drawing")]
+    texts = [re.search(r'cNvPr id="\d+" name="[^"]*" descr="([^"]+)"', d)[1] for d in drawings]
+    assert len(texts) == 2 and "completeness" in texts[0] and "exception flag" in texts[1]
