@@ -2,7 +2,9 @@
 
 * Same authorization scope and filters as the dashboard; KPI values come from services.metrics so
   the workbook reconciles with the dashboard and the database.
-* No formulas are written: every value is computed server-side.
+* Every figure is written as a value computed on the server. Formulas appear only as checks on the
+  Case Summary and Quality Checks sheets, beside the value they check.
+* Each register is an Excel table with its own filter buttons and a unique name (ActionsTable and so on).
 * Text cells are forced to the string type and given Excel's quote prefix, so values beginning with
   =, +, -, @ or control characters are displayed as literal text, never evaluated. Numeric fields stay numeric.
 * A selection with more than EXPORT_ROW_LIMIT rows in one sheet is refused, never
@@ -23,40 +25,56 @@ from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.properties import PageSetupProperties
+from openpyxl.worksheet.table import Table, TableStyleInfo
 from openpyxl.worksheet.worksheet import Worksheet
 from sqlalchemy import and_, or_, select
 
 from app.core import clock
 from app.core.config import get_settings
 from app.core.errors import ValidationFailed
+from app.exports.common import AUTHOR, SIMULATION_LABEL
 from app.models import (
     Action,
+    ActionSubmission,
     ChangeRequest,
     Document,
     DocumentRevision,
     Improvement,
     Meeting,
     MeetingAttendee,
+    MeetingDecision,
     Obligation,
     ObligationOccurrence,
     Program,
     ReviewRequest,
+    RevisionFeedback,
 )
 from app.models.enums import ACTION_TERMINAL, AttendeeStatus, RevisionStatus
+from app.services import access, cases, metrics
 from app.services import actions as action_service
-from app.services import metrics
 from app.services.context import Ctx
 
 HEADER_FILL = PatternFill("solid", fgColor="1E293B")
-HEADER_FONT = Font(bold=True, color="FFFFFF")
-TITLE_FONT = Font(bold=True, size=14, color="0F172A")
-NOTE_FONT = Font(italic=True, color="475569")
+HEADER_FONT = Font(name="Calibri", bold=True, color="FFFFFF")
+TITLE_FONT = Font(name="Calibri", bold=True, size=14, color="0F172A")
+NOTE_FONT = Font(name="Calibri", italic=True, color="475569")
+SECTION_FONT = Font(name="Calibri", bold=True, size=12, color="0F172A")
+INPUT_FILL = PatternFill("solid", fgColor="FEF3C7")
 FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r", "\n")
 NOTICE = (
-    "FICTIONAL DEMO DATA. SafetyPulse is a demonstration application. Figures are illustrative, describe internal "
-    "workflow status only, and are not a legal compliance assessment. Real decisions require review by "
-    "qualified personnel."
+    f"{SIMULATION_LABEL} FICTIONAL DEMO DATA. SafetyPulse is a demonstration application. Figures are "
+    "illustrative, describe internal workflow status only, and are not a legal compliance assessment. "
+    "Real decisions require review by qualified personnel."
 )
+
+
+FLAG_LABELS = {
+    "overdue": "Overdue",
+    "returned": "Returned",
+    "missing_documentation": "Missing documentation",
+    "reopened": "Reopened",
+}
 
 
 def safe_text(value: str) -> str:
@@ -89,9 +107,11 @@ class SheetWriter:
         if kind == "date" and isinstance(value, date):
             cell.value = value
             cell.number_format = "yyyy-mm-dd"
+            cell.alignment = Alignment(horizontal="left", vertical="top")
         elif kind == "datetime" and isinstance(value, datetime):
             cell.value = value.astimezone(self.tz).replace(tzinfo=None)
             cell.number_format = "yyyy-mm-dd hh:mm"
+            cell.alignment = Alignment(horizontal="left", vertical="top")
         elif (
             kind in ("int", "number", "percent")
             and isinstance(value, (int, float, Decimal))
@@ -108,12 +128,30 @@ class SheetWriter:
             if len(text) > 80:
                 cell.alignment = Alignment(wrap_text=True, vertical="top")
 
-    def table(self, columns: Sequence[Column], rows: Iterable[Any], empty_note: str) -> int:
-        for i, col in enumerate(columns, start=1):
-            c = self.ws.cell(row=1, column=i, value=col.header)
+    def formula(self, row: int, col: int, expression: str, number_format: str = "0") -> None:
+        cell = self.ws.cell(row=row, column=col, value=expression)
+        cell.number_format = number_format
+
+    def heading(self, row: int, text: str) -> None:
+        self.ws.cell(row=row, column=1, value=text).font = SECTION_FONT
+
+    def add_table(self, name: str, top: int, columns: int, last_row: int) -> None:
+        """Format a range as an Excel table. It keeps one blank row when empty, because a table needs a row."""
+        ref = f"A{top}:{get_column_letter(columns)}{max(last_row, top + 1)}"
+        t = Table(displayName=name, ref=ref)
+        t.tableStyleInfo = TableStyleInfo(name="TableStyleLight1", showRowStripes=False)
+        self.ws.add_table(t)
+
+    def headers(self, row: int, names: Sequence[str]) -> None:
+        for i, name in enumerate(names, start=1):
+            c = self.ws.cell(row=row, column=i, value=name)
             c.font = HEADER_FONT
             c.fill = HEADER_FILL
-            c.alignment = Alignment(vertical="center")
+            c.alignment = Alignment(vertical="center", wrap_text=True)
+
+    def table(self, columns: Sequence[Column], rows: Iterable[Any], empty_note: str) -> int:
+        self.headers(1, [c.header for c in columns])
+        self.ws.row_dimensions[1].height = 32
         count = 0
         for row in rows:
             if count >= self.limit:
@@ -125,25 +163,18 @@ class SheetWriter:
             count += 1
             for i, col in enumerate(columns, start=1):
                 self.put(count + 1, i, col.get(row), col.kind)
-        last_col = get_column_letter(len(columns))
         self.ws.freeze_panes = "A2"
-        if count:
-            self.ws.auto_filter.ref = f"A1:{last_col}{count + 1}"
-        else:
-            note = self.ws.cell(row=3, column=1, value=empty_note)
-            note.font = NOTE_FONT
-            self.ws.auto_filter.ref = f"A1:{last_col}1"
+        self.add_table(f"{self.ws.title.replace(' ', '')}Table", 1, len(columns), count + 1)
+        if not count:
+            self.ws.cell(row=3, column=1, value=empty_note).font = NOTE_FONT
         for i, col in enumerate(columns, start=1):
-            letter = get_column_letter(i)
-            width = col.width or min(
-                max(
-                    len(col.header) + 2,
-                    *(len(str(self.ws.cell(row=r, column=i).value or "")) for r in range(2, min(count, 200) + 2)),
-                    12,
-                ),
-                60,
+            longest = max(
+                (len(str(self.ws.cell(row=r, column=i).value or "")) for r in range(2, min(count, 200) + 2)), default=0
             )
-            self.ws.column_dimensions[letter].width = width
+            natural = {"date": 12, "datetime": 17}.get(col.kind, min(longest + 2, 60))
+            self.ws.column_dimensions[get_column_letter(i)].width = col.width or max(
+                natural, len(col.header) / 2 + 5, 11
+            )
         return count
 
 
@@ -154,6 +185,21 @@ def _rev_attr(revs: dict[Any, dict[str, DocumentRevision]], doc: Any, slot: str,
 
 def _name(u: Any) -> str | None:
     return u.display_name if u is not None else None
+
+
+def left_out(ctx: Ctx, f: metrics.Filters) -> str:
+    """Say plainly which records the reader is not seeing."""
+    from app.models import Department
+
+    everything = ctx.db.scalars(select(Department.id).where(Department.workspace_id == ctx.ws_id)).all()
+    outside = len(set(everything) - set(ctx.scope))
+    parts = []
+    if outside:
+        parts.append(f"Records in {outside} department(s) this persona cannot open are not included.")
+    if f.department_id or f.program_id or f.owner_id:
+        parts.append("Records that do not match the filters above are not included.")
+    parts.append("Obligations, reviews and meetings outside the reporting period are not included.")
+    return " ".join(parts)
 
 
 def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str, int], metrics.Dashboard]:
@@ -302,6 +348,29 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
         "No documents match the selected filters.",
     )
 
+    # Comments are limited to revisions this persona may open, inside the documents exported above.
+    readable = db.scalars(
+        select(DocumentRevision.id).where(
+            DocumentRevision.document_id.in_([d.id for d in docs]), access.scoped(ctx, DocumentRevision)
+        )
+    ).all()
+    comments = db.execute(
+        select(RevisionFeedback, DocumentRevision, Document)
+        .join(DocumentRevision, DocumentRevision.id == RevisionFeedback.revision_id)
+        .join(Document, Document.id == RevisionFeedback.document_id)
+        .where(RevisionFeedback.revision_id.in_(readable))
+        .order_by(Document.code, DocumentRevision.revision_number, RevisionFeedback.created_at)
+        .limit(limit + 1)
+    ).all()
+    labels: dict[Any, str] = {}
+    if comments:
+        labels = {
+            r.id: r.version_label
+            for r in db.scalars(
+                select(DocumentRevision).where(DocumentRevision.document_id.in_({d.id for _, _, d in comments}))
+            )
+        }
+
     rr = db.scalars(
         select(ReviewRequest)
         .where(*q.reviews(), ReviewRequest.due_date >= f.period_from, ReviewRequest.due_date <= f.period_to)
@@ -342,6 +411,14 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
     if meetings:
         for a in db.scalars(select(MeetingAttendee).where(MeetingAttendee.meeting_id.in_([m.id for m in meetings]))):
             att.setdefault(a.meeting_id, {s.value: 0 for s in AttendeeStatus})[a.status.value] += 1
+    decided: dict[Any, list[str]] = {}
+    if meetings:
+        for meeting_id, code in db.execute(
+            select(MeetingDecision.meeting_id, MeetingDecision.code)
+            .where(MeetingDecision.meeting_id.in_([m.id for m in meetings]))
+            .order_by(MeetingDecision.code)
+        ):
+            decided.setdefault(meeting_id, []).append(code)
     counts["Meetings"] = sheet("Meetings").table(
         [
             Column("Code", lambda m: m.code, width=10),
@@ -353,6 +430,7 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
             Column("Absent (marked)", lambda m: att.get(m.id, {}).get("absent", 0), "int"),
             Column("Apologies (marked)", lambda m: att.get(m.id, {}).get("apologies", 0), "int"),
             Column("Finalized at", lambda m: m.finalized_at, "datetime"),
+            Column("Decision references", lambda m: ", ".join(decided.get(m.id, [])), width=24),
         ],
         meetings,
         "No committee meetings are scheduled in the selected period.",
@@ -368,6 +446,25 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
         .limit(limit + 1)
     ).all()
     sources = action_service.resolve_sources(ctx, list(acts))
+    decisions = {
+        d.id: (d, code)
+        for d, code in db.execute(
+            select(MeetingDecision, Meeting.code)
+            .join(Meeting, Meeting.id == MeetingDecision.meeting_id)
+            .where(
+                MeetingDecision.id.in_([a.meeting_decision_id for a in acts if a.meeting_decision_id]),
+                access.scoped(ctx, Meeting),
+            )
+        )
+    }
+
+    def decision_ref(a: Action) -> str | None:
+        found = decisions.get(a.meeting_decision_id) if a.meeting_decision_id else None
+        return f"{found[0].code} ({found[1]})" if found else None
+
+    def flag_text(a: Action) -> str:
+        return "; ".join(FLAG_LABELS[x] for x in cases.action_flags(a, today) if x in FLAG_LABELS)
+
     counts["Actions"] = sheet("Actions").table(
         [
             Column("Code", lambda a: a.code, width=10),
@@ -386,12 +483,35 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
             Column("Verified at", lambda a: a.verified_at, "datetime"),
             Column("Verified by", lambda a: _name(a.verified_by)),
             Column("External reference (fictional)", lambda a: a.external_reference),
+            Column("Meeting decision", decision_ref, width=20),
+            Column("Evidence status", cases.evidence_state, width=30),
+            Column("Evidence reference", lambda a: a.submissions[-1].evidence_reference if a.submissions else None),
+            Column("Submissions", lambda a: len(a.submissions), "int"),
+            Column("Times reopened", lambda a: a.reopened_count, "int"),
+            Column("Exception flags", flag_text, width=30),
         ],
         acts,
         "No actions were created in the period and none are open.",
     )
 
+    # Every attempt for the actions in scope, so the completeness figures can be recounted for any period.
+    attempts = db.execute(
+        select(ActionSubmission, Action)
+        .join(Action, Action.id == ActionSubmission.action_id)
+        .where(*q.actions())
+        .order_by(Action.code, ActionSubmission.attempt)
+        .limit(limit + 1)
+    ).all()
+
     changes = db.scalars(select(ChangeRequest).where(*q.changes()).order_by(ChangeRequest.code).limit(limit + 1)).all()
+    related = {
+        action_id: code
+        for action_id, code in db.execute(
+            select(Action.id, Action.code).where(
+                Action.id.in_([c.related_action_id for c in changes if c.related_action_id]), access.scoped(ctx, Action)
+            )
+        )
+    }
     counts["Changes"] = sheet("Changes").table(
         [
             Column("Code", lambda c: c.code, width=10),
@@ -407,6 +527,10 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
                 "Effectiveness outcome", lambda c: c.effectiveness_outcome.value if c.effectiveness_outcome else None
             ),
             Column("Closed at", lambda c: c.closed_at, "datetime"),
+            Column("Affected teams", lambda c: ", ".join(c.affected_teams or []), width=40),
+            Column("Follow-up start", lambda c: c.follow_up_start, "date"),
+            Column("Follow-up end", lambda c: c.follow_up_end, "date"),
+            Column("Related action", lambda c: related.get(c.related_action_id) if c.related_action_id else None),
         ],
         changes,
         "No change requests match the selected filters.",
@@ -432,9 +556,46 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
             Column("Latest result", lambda i: latest(i).value if latest(i) else None, "number"),
             Column("Latest result period end", lambda i: latest(i).period_end if latest(i) else None, "date"),
             Column("External reference (fictional)", lambda i: i.external_reference),
+            Column("Baseline numerator", lambda i: i.baseline_numerator, "int"),
+            Column("Baseline denominator", lambda i: i.baseline_denominator, "int"),
+            Column("Latest numerator", lambda i: latest(i).numerator if latest(i) else None, "int"),
+            Column("Latest denominator", lambda i: latest(i).denominator if latest(i) else None, "int"),
+            Column("Effectiveness review date", lambda i: i.target_review_date, "date"),
         ],
         imps,
         "No improvement initiatives match the selected filters.",
+    )
+    counts["Submissions"] = sheet("Submissions").table(
+        [
+            Column("Action", lambda x: x[1].code, width=10),
+            Column("Attempt", lambda x: x[0].attempt, "int"),
+            Column("Program", lambda x: x[1].program.code if x[1].program else None),
+            Column("Action status", lambda x: x[1].status.value),
+            Column("Submitted by", lambda x: _name(x[0].submitted_by)),
+            Column("Submitted at", lambda x: x[0].submitted_at, "datetime"),
+            Column("Evidence reference", lambda x: (x[0].evidence_reference or "").strip() or None, width=40),
+            Column("Decision", lambda x: x[0].decision.value if x[0].decision else "pending"),
+            Column("Reviewer", lambda x: _name(x[0].reviewer)),
+            Column("Reviewed at", lambda x: x[0].reviewed_at, "datetime"),
+            Column("Return reason", lambda x: x[0].decision_reason, width=50),
+        ],
+        attempts,
+        "No completion submissions match the selected filters.",
+    )
+    counts["Feedback"] = sheet("Feedback").table(
+        [
+            Column("Document", lambda x: x[2].code, width=11),
+            Column("Revision", lambda x: x[1].version_label, width=10),
+            Column("Reviewer role", lambda x: x[0].reviewer_role, width=26),
+            Column("Comment (simulated)", lambda x: x[0].comment, width=50),
+            Column("Response", lambda x: x[0].response, width=50),
+            Column("Disposition", lambda x: x[0].disposition.value.replace("_", " ")),
+            Column("Resulting section", lambda x: x[0].resulting_section, width=24),
+            Column("Resolved in revision", lambda x: labels.get(x[0].resolved_revision_id)),
+            Column("Commented at", lambda x: x[0].created_at, "datetime"),
+        ],
+        comments,
+        "No reviewer comments on the documents exported.",
     )
 
     # ---- overview (first sheet) -------------------------------------------------------------------------
@@ -469,11 +630,12 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
         ("Program filter", label(P, f.program_id, "name")),
         ("Owner filter", label(User, f.owner_id, "display_name")),
         ("Status cards", "As of the generation time (current backlog), not historical snapshots."),
+        ("Records left out", left_out(ctx, f)),
     ]
     row = 4
     for k, v in meta:
         w.put(row, 1, k)
-        ov.cell(row=row, column=1).font = Font(bold=True)
+        ov.cell(row=row, column=1).font = Font(name="Calibri", bold=True)
         if isinstance(v, datetime):
             w.put(row, 2, v, "datetime")
         elif isinstance(v, date):
@@ -494,16 +656,18 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
         if m.value is None:
             w.put(row, 2, "N/A")
         else:
-            w.put(row, 2, m.value, "percent" if m.display.endswith("%") else "number")
+            whole = float(m.value).is_integer() and not m.display.endswith("%")
+            w.put(row, 2, m.value, "percent" if m.display.endswith("%") else "int" if whole else "number")
         w.put(row, 3, m.numerator, "int")
         w.put(row, 4, m.denominator, "int")
         w.put(row, 5, "As of now" if m.semantics == "as_of_now" else "Reporting period")
         w.put(row, 6, m.definition + (f" {m.note}" if m.note else ""))
-        ov.cell(row=row, column=6).alignment = Alignment(wrap_text=True, vertical="top")
-    ov.auto_filter.ref = f"A{kpi_header_row}:F{row}"
+        for i in range(1, 7):
+            ov.cell(row=row, column=i).alignment = Alignment(wrap_text=i == 6, vertical="top", indent=int(i == 5))
+    w.add_table("KpiTable", kpi_header_row, len(headers), row)
     row += 2
     w.put(row, 1, "Rows per sheet")
-    ov.cell(row=row, column=1).font = Font(bold=True)
+    ov.cell(row=row, column=1).font = Font(name="Calibri", bold=True)
     for name, n in counts.items():
         row += 1
         w.put(row, 1, name)
@@ -512,20 +676,40 @@ def build_workbook(ctx: Ctx, filters: metrics.Filters) -> tuple[bytes, dict[str,
     w.put(
         row,
         1,
-        "Percent values are shown as numbers out of 100. Values are calculated by the SafetyPulse server; "
-        "the workbook contains no formulas.",
+        "Percent values are shown as numbers out of 100. All figures on this sheet and the registers are values "
+        "calculated by the SafetyPulse server. Quality Checks recounts them with formulas.",
     )
     ov.cell(row=row, column=1).font = NOTE_FONT
+    ov.cell(row=row, column=1).alignment = Alignment(wrap_text=False)
     ov.column_dimensions["A"].width = 38
     ov.column_dimensions["B"].width = 28
-    ov.column_dimensions["C"].width = 12
-    ov.column_dimensions["D"].width = 13
+    ov.column_dimensions["C"].width = 14
+    ov.column_dimensions["D"].width = 15
     ov.column_dimensions["E"].width = 18
     ov.column_dimensions["F"].width = 90
     ov.freeze_panes = "A4"
 
+    from app.exports.workbook_checks import case_sheet, quality_sheet
+
+    case_sheet(ctx, f, SheetWriter(wb.create_sheet("Case Summary", 1), ctx.tz, limit))
+    quality_sheet(
+        SheetWriter(wb.create_sheet("Quality Checks"), ctx.tz, limit), dash, counts, acts=list(acts), docs=list(docs),
+        occs=list(occs), horizon=settings.document_review_horizon_days,
+    )  # fmt: skip
+    for ws in wb.worksheets:
+        ws.oddFooter.left.text = SIMULATION_LABEL
+        ws.oddFooter.right.text = "Page &P of &N"
+        ws.page_setup.orientation = "landscape"
+        ws.page_setup.fitToWidth = 1
+        ws.page_setup.fitToHeight = 1 if ws.title in ("Overview", "Quality Checks") else 0
+        ws.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+        if ws.freeze_panes == "A2":
+            ws.print_title_rows = "1:1"
+
+    wb.calculation.fullCalcOnLoad = True
     wb.properties.title = "SafetyPulse management workbook (fictional demo data)"
-    wb.properties.creator = "SafetyPulse demo"
+    wb.properties.creator = AUTHOR
+    wb.properties.lastModifiedBy = AUTHOR
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue(), counts, dash

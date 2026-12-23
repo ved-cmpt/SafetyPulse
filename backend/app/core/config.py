@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     demo_session_ttl: int = Field(default=120, description="Inactivity timeout in minutes")
     demo_session_absolute_hours: int = 24
     demo_max_records: int = 100
-    demo_max_exports_per_hour: int = 10
+    demo_max_exports_per_hour: int = 40
     demo_max_writes_per_hour: int = 600
     demo_sessions_per_ip_per_hour: int = 30
     demo_max_active_workspaces: int = Field(default=200, description="Site-wide cap that bounds database storage")
