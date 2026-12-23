@@ -1,0 +1,35 @@
+# secrets and local-only material
+.env
+.env.*
+!.env.example
+.local/
+
+# python
+__pycache__/
+*.py[cod]
+backend/.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# node / frontend
+node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+frontend/blob-report/
+frontend/playwright/.cache/
+
+# misc
+*.log
+.DS_Store
+Thumbs.db
+*.xlsx
+!portfolio/**/*.xlsx
+*.tsbuildinfo
+frontend/coverage/
+coverage.xml
+venv/
+.venv/
