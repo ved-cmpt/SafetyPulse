@@ -1,0 +1,72 @@
+name: safetypulse
+
+# Local Docker-first stack. Host ports are deliberately non-default (5433 / 8080)
+# so SafetyPulse can run beside other local projects.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: safetypulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-safetypulse_local_only}
+      POSTGRES_DB: safetypulse
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U safetypulse -d safetypulse"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # One-off release step: apply migrations before the web service starts.
+  migrate:
+    build: .
+    command: ["alembic", "upgrade", "head"]
+    healthcheck:
+      disable: true
+    environment: &app-env
+      APP_ENV: ${APP_ENV:-development}
+      DATABASE_URL: postgresql+psycopg://safetypulse:${POSTGRES_PASSWORD:-safetypulse_local_only}@db:5432/safetypulse
+      SESSION_SECRET: ${SESSION_SECRET:-local-development-secret-not-for-production}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      DEMO_SESSION_TTL: ${DEMO_SESSION_TTL:-120}
+      DEMO_MAX_RECORDS: ${DEMO_MAX_RECORDS:-100}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build: .
+    environment: *app-env
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health/ready').status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Single scheduler worker: recurrence, reminders and demo cleanup (advisory-locked, idempotent).
+  worker:
+    build: .
+    command: ["python", "-m", "app.jobs", "loop"]
+    # no HTTP server here; failures are recorded in scheduled_runs and the logs
+    healthcheck:
+      disable: true
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  pgdata:
