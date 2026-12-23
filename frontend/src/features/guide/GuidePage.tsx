@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { usePersonas, useSession } from "../../app/session";
 import { CodeLink } from "../../components/domain";
-import { Badge, Card, Notice, PageHeader } from "../../components/ui";
+import { Badge, ButtonLink, Card, Notice, PageHeader } from "../../components/ui";
 import { label } from "../../lib/format";
 
 function As({ persona }: { persona: string }) {
@@ -30,10 +30,22 @@ export default function GuidePage() {
   const personas = usePersonas();
   return (
     <>
-      <PageHeader title="Guided demo" subtitle="Four short journeys through the Plan–Do–Check–Act loop. Use the persona switcher at the bottom left to act as each fictional user." />
+      <PageHeader title="Guided demo" subtitle="Start with the case study, or try one of four short journeys. Switch between people at the bottom left." />
       <Notice tone="info" title="Your private workspace">
         Everything here is fictional and private to this browser session{me ? ` (${me.workspace.name})` : ""}. Nothing you do affects other visitors. You can reset the workspace to the seeded data from the bottom left at any time.
       </Notice>
+      <Card className="mt-4">
+        <h2 className="text-base font-semibold text-ink">Start here: a finding marked “resolved” without evidence</h2>
+        <p className="mt-1 max-w-3xl text-sm text-slate-700">
+          The case page lists the next steps in order and switches you to the person who can take each one. The <Link className="underline" to="/app/case/completed">completed case</Link> shows the same trail finished, with a follow-up result.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink to="/app/case" variant="primary">
+            Open case study
+          </ButtonLink>
+          <ButtonLink to="/app/queue">Review queue</ButtonLink>
+        </div>
+      </Card>
       <section aria-labelledby="personas-h" className="mt-6">
         <h2 id="personas-h" className="mb-2 text-sm font-semibold">
           Personas
@@ -127,9 +139,9 @@ export default function GuidePage() {
         />
       </div>
       <Card className="mt-4">
-        <h2 className="text-base font-semibold text-ink">Export the management workbook</h2>
+        <h2 className="text-base font-semibold text-ink">Download the documents</h2>
         <p className="mt-1 text-sm text-slate-700">
-          As a manager, coordinator or program owner, open <Link className="underline" to="/app/reports">Reports</Link> or the dashboard and choose <strong>Export workbook</strong>. The .xlsx file respects your current filters and access.
+          The case page offers the program proposal and committee packet in Word and PDF, briefing slides in PowerPoint and PDF, and the Excel workbook. The dashboard and <Link className="underline" to="/app/reports">Reports</Link> export the workbook with your current filters. Files contain only records you can open.
         </p>
       </Card>
       <Card className="mt-4">

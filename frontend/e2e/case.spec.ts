@@ -88,6 +88,16 @@ test("the completed case traces one observation to its measure", async ({ page }
   await expect(page.getByText("5 of 8 reviewed submissions")).toBeVisible();
 });
 
+test("the landing page opens the case study and has no accessibility violations", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const { default: Axe } = await import("@axe-core/playwright");
+  expect((await new Axe({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.getByRole("button", { name: "Open case study" }).first().click();
+  await expect(page).toHaveURL(/\/app\/case$/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: /Findings marked/ })).toBeVisible();
+});
+
 test("the case documents download in every format", async ({ page }) => {
   await startDemo(page);
   await switchPersona(page, "Casey Brooks");

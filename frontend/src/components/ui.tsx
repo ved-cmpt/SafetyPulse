@@ -46,7 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex items-center justify-center whitespace-nowrap gap-1.5 rounded-md whitespace-nowrap font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
         size === "sm" ? "px-2.5 py-1 text-sm" : "px-3.5 py-2 text-sm",
         VARIANTS[variant],
         className,
@@ -63,7 +63,7 @@ export function ButtonLink({ to, children, variant = "secondary", icon, classNam
   return (
     <Link
       to={to}
-      className={cx("inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium", VARIANTS[variant], className)}
+      className={cx("inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm whitespace-nowrap font-medium", VARIANTS[variant], className)}
     >
       {icon}
       {children}
