@@ -7,7 +7,7 @@ origin, backed by PostgreSQL, with one scheduler worker. All data is fictional.
 Browser ── HTTPS ──► FastAPI container (same origin)
                       ├─ /            React SPA (static files + client-side route fallback)
                       ├─ /api/v1/...  JSON API (OpenAPI at /api/v1/docs)
-                      └─ /api/v1/exports/management-workbook → openpyxl → streamed .xlsx
+                      └─ exports: openpyxl (.xlsx), python-docx, python-pptx, reportlab (.pdf)
                               │
                               ▼
                          PostgreSQL 17  ◄── worker (python -m app.jobs loop):
@@ -24,10 +24,10 @@ gateway" the requirements allow, so cookies, CSRF and CORS stay simple: no CORS 
 |---|---|
 | `core/` | settings (and production safety checks), clock (single time source), errors, JSON logging with request IDs, session/CSRF primitives |
 | `db/` | declarative base, `WorkspaceOwned` mixin, `ws_args()` composite same-workspace foreign keys, engine/session |
-| `models/` | 39 tables: identity, programs/obligations, documents/reviews, committees, actions/changes/improvements, notifications/audit/scheduler |
+| `models/` | 44 tables: identity, programs/obligations, documents/reviews, committees, actions/changes/improvements, notifications/audit/scheduler |
 | `services/` | All business rules: `access` (capabilities and visibility), one module per domain workflow, `records` (codes, audit, notifications, rate limits), `metrics` (one KPI implementation), `jobs`, `demo` |
 | `api/` | Thin routers: parse, call a service, serialize. `deps.get_ctx` authenticates the session, checks CSRF, rate-limits writes and owns the transaction |
-| `exports/` | Workbook builder (openpyxl) |
+| `exports/` | Workbook builder, plus document content models and their Word, PDF and PowerPoint renderers |
 | `seed/` | Deterministic fictional dataset, created per visitor |
 | `jobs/` | Scheduler entry point (`once` / `loop`) |
 
@@ -53,8 +53,8 @@ sent only after the state change and its audit trail are durable. Any error roll
   refuses cross-workspace references, even if a bug skipped an application check.
 * Sessions expire after 120 minutes of inactivity or 24 hours absolute. The scheduler deletes expired
   workspaces (cascade). A confirmed reset replaces only the caller's workspace.
-* Limits: 100 added records per workspace, 600 writes/hour, 10 workbook exports/hour, 30 new
-  sessions/hour per client IP. The rate events are stored in PostgreSQL so they work across processes.
+* Limits: 100 added records per workspace, 600 writes/hour, 40 exports/hour, 30 new
+  sessions/hour per client IP, 200 active workspaces. The rate events are stored in PostgreSQL so they work across processes.
 
 ## Authorization
 
@@ -105,12 +105,43 @@ as-of semantics). The dashboard, reports and the workbook's Overview sheet all c
 zero denominator are `N/A`, not 0 %. The workbook:
 
 * uses the caller's visibility rules and the dashboard filters (department, program, owner, period),
-* writes values, never formulas. Text cells are forced to string type and quote-prefixed when they
+* writes server figures as values. Formulas appear only on `Case Summary` and `Quality Checks`, beside the value they
+  check. Text cells are forced to string type and quote-prefixed when they
   begin with `= + - @` or control characters, and CSV reports prefix `'` for the same reason,
-* uses typed date/number cells, frozen header rows, autofilters and column widths. It shows a no-data
+* uses typed date/number cells, frozen header rows, named Excel tables with filters, and column widths. It shows a no-data
   note on empty sheets and refuses a selection above 5,000 rows per sheet,
 * is built in memory (bounded by the row cap) and streamed with `Cache-Control: no-store`. Each export
   is audited and rate-limited.
+
+### Cases and submissions
+
+An improvement case links records that already exist: a source note kept as an external reference, a meeting, an action, a
+change, a procedure and an improvement. It holds no workflow state of its own. The timeline, the next steps and the blocked
+reasons are read from the linked records each time.
+
+Each completion attempt is a row in `action_submissions` with its evidence reference, submitter, reviewer, decision and date.
+*Documentation completeness* divides reviewed submissions that hold an evidence reference, a reviewer and a review date by
+all submissions reviewed in the period. Pending attempts and canceled actions are left out, and each attempt counts once. It
+is separate from the action verification rate.
+
+### Documents
+
+`exports/content.py` builds one content model for each document from saved records. `docx.py`, `pdf.py` and `pptx.py` render
+that model, so the formats cannot disagree. The API image has no office suite.
+
+| Route (under `/api/v1`) | Parameters |
+|---|---|
+| `GET /exports/management-workbook` | `department_id`, `program_id`, `owner_id`, `from`, `to` |
+| `GET /programs/{id}/proposal` | `format=docx\|pdf` |
+| `GET /meetings/{id}/packet` | `format=docx\|pdf`, `revision` (minutes) |
+| `GET /changes/{id}/briefing` | `format=pptx\|pdf`, `revision` (proposal version) |
+| `GET /templates/{meeting-minutes\|inspection-record}` | `format=docx\|pdf` |
+| `GET /cases`, `/cases/{id}`, `/programs/{id}/case-summary` | JSON |
+| `GET /review-queue` | `flag`, `department_id`, `program_id`, `owner_id` |
+
+Unknown formats return 422 and unknown revisions 404. Each record placed in a file passes the caller's visibility rules; a
+linked record the caller cannot open is named as unavailable without its details. Files are built in memory, so there are no
+temporary files to clear. Exports are audited and share one hourly limit.
 
 ## Scheduler
 

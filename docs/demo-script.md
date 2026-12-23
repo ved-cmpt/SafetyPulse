@@ -2,7 +2,7 @@
 
 Every visitor gets a private, freshly seeded workspace. Dates in the seed are relative to the current
 day, so "upcoming" and "overdue" items always look current. Reference codes such as `OBL-016` and
-`PRC-003` are identical in every workspace. Switch personas with the persona menu in the top bar.
+`PRC-003` are identical in every workspace. Switch personas at the bottom left (in the menu on a phone).
 The in-app **Demo guide** (`/app/guide`) shows the same steps.
 
 | Persona | Role | Departments |
@@ -20,8 +20,20 @@ The in-app **Demo guide** (`/app/guide`) shows the same steps.
 
 ## 0. Start
 Open the landing page and choose **Try the demo**. You arrive on the demo guide as Morgan Hale. Open
-the dashboard and note the fictional-data banner, the KPI definitions and the filter bar (department,
+the dashboard and note the KPI definitions and the filter bar (department,
 program, owner, period).
+
+## The case study
+1. On the landing page choose **Open case study** (or *Case study* in the app). Read the gap: `OBS-001` says "resolved" with no
+   evidence, verifier or date.
+2. *Work through the case* lists the next steps. **Continue as Sam Okafor** opens `ACT-001`. Resubmit it with a reference such as
+   `DMS-9001 record list (fictional)`.
+3. Switch to **Taylor Quinn** and verify it. Taylor also reviews `PROC-001` revision 3.0.
+4. As **Morgan Hale**, review and finalize the minutes of `MTG-001`, approve `CHG-001` and give final approval to the procedure.
+5. As **Sam Okafor**, start implementation; as **Casey Brooks**, publish the procedure. Complete the rollout actions.
+6. The outcome stays blocked until the follow-up period ends. Open the completed case (`/app/case/completed`) to see a result.
+7. Under *Documents*, download any file. Regenerate one after an edit: current status changes, finalized minutes do not.
+8. Open the *Review queue* and filter by flag. A record with two flags is counted once in the total.
 
 ## 1. Program → obligation → evidence → independent acceptance → dashboard
 1. Switch to **Sam Okafor**. Open *Programs* → `PRG-005 Procedure Review Program` → *Obligations*.
@@ -83,7 +95,7 @@ program, owner, period).
    and period. Choose **Export workbook**.
 2. Open the `.xlsx`. The *Overview* sheet shows the organization, generated time and persona,
    timezone, period and filters, the same KPI values as the dashboard, and rows per sheet. The data
-   sheets have frozen headers, filters, real date cells and no formulas.
+   sheets have frozen headers, filters and real date cells. *Quality Checks* recounts the figures with formulas.
 3. As Sam Okafor the workbook contains only Field Operations and Corporate HSE records.
 
 ## Extras worth showing
@@ -95,4 +107,4 @@ program, owner, period).
   the owner can activate it.
 * **Admin:** Demo Administrator → *Admin*: add a fictional user, **Run scheduled jobs now**, and view
   scheduler history.
-* **Reset:** the demo banner → *Reset demo* replaces only your workspace.
+* **Reset:** *Reset demo* at the bottom left replaces only your workspace.
