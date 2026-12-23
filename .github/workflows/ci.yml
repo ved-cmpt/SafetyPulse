@@ -39,8 +39,8 @@ jobs:
       DATABASE_URL: postgresql+psycopg://safetypulse:ci_only_password@localhost:5432/safetypulse
       TEST_DATABASE_URL: postgresql+psycopg://safetypulse:ci_only_password@localhost:5432/safetypulse_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.7"
       - name: Install locked dependencies
@@ -63,7 +63,7 @@ jobs:
         run: FIXED_NOW=2026-12-15T18:00:00Z uv run python -m app.seed --check
       - name: Integration tests (PostgreSQL)
         run: uv run pytest --cov=app --cov-report=term --cov-report=xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: backend-coverage
@@ -76,8 +76,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
@@ -87,7 +87,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: frontend-dist
           path: frontend/dist
@@ -113,11 +113,11 @@ jobs:
       DEMO_SESSIONS_PER_IP_PER_HOUR: "1000"
       E2E_BASE_URL: http://127.0.0.1:8080
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.7"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
           cache: npm
@@ -139,7 +139,7 @@ jobs:
       - name: API log
         if: always()
         run: tail -n 200 api.log || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -149,7 +149,7 @@ jobs:
     name: Docker image build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build
         run: docker build -t safetypulse:ci .
       - name: Image runs as non-root
@@ -174,11 +174,11 @@ jobs:
     name: Dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
         with:
           version: "0.13.7"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
       - name: Python (pip-audit on the locked runtime set)
