@@ -27,6 +27,7 @@ from app.models import (
     ChangeAffectedProgram,
     ChangeRequest,
     ChangeVersion,
+    CodeCounter,
     Committee,
     CommitteeMember,
     CommitteeProgram,
@@ -85,7 +86,6 @@ from app.seed import content as C
 from app.services import obligations as obligation_service
 from app.services.changes import version_hash
 from app.services.documents import content_hash
-from app.services.records import next_code
 
 ORG_NAME = "Northbridge Construction Group (Demo)"
 
@@ -112,6 +112,7 @@ class Seeder:
         self.imp: dict[str, Improvement] = {}
         self.prv: dict[str, ProgramReview] = {}
         self.actions: list[Action] = []
+        self.codes: dict[str, int] = {}
 
     # ---- helpers --------------------------------------------------------------------------
     def day(self, offset: int) -> date:
@@ -122,7 +123,9 @@ class Seeder:
         return min(instant, self.now - timedelta(minutes=1)) if offset <= 0 else instant
 
     def code(self, prefix: str, width: int = 3) -> str:
-        return next_code(self.db, self.ws.id, prefix, width)
+        """Codes are handed out in memory; the counters are stored once at the end of the run."""
+        self.codes[prefix] = value = self.codes.get(prefix, 0) + 1
+        return f"{prefix}-{value:0{width}d}"
 
     def add(self, obj: Any, created: datetime | None = None) -> Any:
         obj.workspace_id = self.ws.id
@@ -2810,6 +2813,7 @@ class Seeder:
         self.actions_seed()
         self.p["P7"].activation_requested_at = self.at(-1)
         self.notifications()
+        self.db.add_all(CodeCounter(workspace_id=self.ws.id, prefix=k, next_value=v + 1) for k, v in self.codes.items())
         self.db.flush()
         from app.services.jobs import run_reminders
 
