@@ -8,7 +8,7 @@ from tests.conftest import Demo
 
 
 def held_meeting(demo: Demo) -> dict:
-    meeting = demo.find("meetings", "MTG-004")
+    meeting = demo.find("meetings", "MTG-005")
     assert meeting["status"] == "held"
     return meeting
 
@@ -86,7 +86,13 @@ def test_committee_decision_action_and_minutes_lifecycle(demo: Demo, db):
     action = demo.transition(f"/actions/{action_id}", action, "start")
     r = demo.transition(f"/actions/{action_id}", action, "submit", expect=422)
     assert "completion_summary" in r["field_errors"]
-    action = demo.transition(f"/actions/{action_id}", action, "submit", completion_summary="Checklist v3 issued")
+    action = demo.transition(
+        f"/actions/{action_id}",
+        action,
+        "submit",
+        completion_summary="Checklist v3 issued",
+        evidence_reference="DMS-1 (fictional)",
+    )
     assert action["status"] == "submitted"
     assert demo.transition(f"/actions/{action_id}", action, "verify", expect=403)["code"] in (
         "forbidden",
@@ -98,7 +104,13 @@ def test_committee_decision_action_and_minutes_lifecycle(demo: Demo, db):
     action = demo.transition(f"/actions/{action_id}", action, "reject", reason="Attach the crew sign-off sheet")
     assert action["status"] == "in_progress"
     demo.as_("po1")
-    action = demo.transition(f"/actions/{action_id}", action, "submit", completion_summary="Sign-off sheet attached")
+    action = demo.transition(
+        f"/actions/{action_id}",
+        action,
+        "submit",
+        completion_summary="Sign-off sheet attached",
+        evidence_reference="DMS-1 (fictional)",
+    )
     demo.as_("coord1")
     action = demo.transition(f"/actions/{action_id}", action, "verify")
     assert action["status"] == "verified" and action["verified_by"]["id"] == demo.ids["coord1"]
@@ -189,7 +201,9 @@ def test_action_rules(demo: Demo):
     assert any("Supplier delay" in (e["note"] or "") + str(e["details"] or "") for e in action["events"])
     # named verifier: another coordinator cannot verify; only the named verifier (or a manager)
     demo.as_("po1")
-    action = demo.transition(f"/actions/{aid}", action, "submit", completion_summary="Done")
+    action = demo.transition(
+        f"/actions/{aid}", action, "submit", completion_summary="Done", evidence_reference="DMS-1 (fictional)"
+    )
     demo.as_("coord1")
     assert demo.transition(f"/actions/{aid}", action, "verify", expect=403)["code"] == "forbidden"
     demo.as_("coord2")

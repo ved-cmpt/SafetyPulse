@@ -52,7 +52,7 @@ program, owner, period).
 
 ## 3. Committee meeting → decision → action → completion → independent verification
 1. As **Casey Brooks**, open *Committees* → `COM-02 Field Operations Safety Committee` →
-   `MTG-004` (held). Record attendance, draft minutes, then **Record decision** with a follow-up
+   `MTG-005` (held). Record attendance, draft minutes, then **Record decision** with a follow-up
    action assigned to Sam Okafor.
 2. As **Jordan Avery** (the chair), **Review** and **Finalize** the minutes. The minutes' author
    cannot review their own minutes. Amending finalized minutes later requires a reason and keeps
@@ -63,7 +63,7 @@ program, owner, period).
    step.
 
 ## 4. Change request → impact assessment → approval → implementation → effectiveness → closure
-1. As **Casey Brooks**, open *Changes* → `CHG-001` (submitted) → **Begin assessment**. Complete
+1. As **Casey Brooks**, open *Changes* → `CHG-002` (submitted) → **Begin assessment**. Complete
    the impact fields (people, processes, documentation, training, safety and environment, risk,
    implementation plan, success criteria, effectiveness plan).
 2. **Send for review** with Robin Marsh as reviewer and Morgan Hale as final approver. The version is
@@ -75,7 +75,7 @@ program, owner, period).
 6. As **Morgan Hale**, try **Close**. The closure checklist lists the blockers: unverified actions and
    unpublished document revisions. Clear them, or record a documented exception for deferred document
    revisions only, then close.
-   *Shortcut:* `CHG-004` is already in effectiveness review and shows a closure blocked by an
+   *Shortcut:* `CHG-005` is already in effectiveness review and shows a closure blocked by an
    incomplete action.
 
 ## 5. Excel workbook reflecting filtered records

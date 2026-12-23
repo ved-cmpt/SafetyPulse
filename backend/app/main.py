@@ -22,7 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api.routes import committees, documents, programs, system, work
+from app.api.routes import cases, committees, documents, programs, system, work
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging, log_event, request_id_var
@@ -171,7 +171,7 @@ def create_app() -> FastAPI:
         resp.headers["X-Request-ID"] = _rid(request) or ""
         return resp
 
-    for module in (system, programs, documents, committees, work):
+    for module in (system, programs, documents, committees, work, cases):
         app.include_router(module.router, prefix=API_PREFIX)
 
     static_dir = Path(settings.static_dir) if settings.static_dir else None

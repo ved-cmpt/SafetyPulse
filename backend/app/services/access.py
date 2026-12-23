@@ -19,7 +19,9 @@ from app.models import (
     CommitteeMember,
     Document,
     DocumentRevision,
+    ExternalReference,
     Improvement,
+    ImprovementCase,
     Meeting,
     Obligation,
     ObligationOccurrence,
@@ -191,6 +193,14 @@ def visible(ctx: Ctx, model: Any) -> ColumnElement[bool]:
         if role not in INTERNAL_READERS:
             return false()
         return _dept(ctx, Improvement.department_id)
+    if model is ExternalReference:
+        # The note is an unreviewed source record, so it stays with internal readers.
+        if role not in INTERNAL_READERS:
+            return false()
+        return _dept(ctx, ExternalReference.department_id)
+    if model is ImprovementCase:
+        # Everyone in scope can open the case; each linked record is then checked on its own.
+        return _dept(ctx, ImprovementCase.department_id)
     return false()
 
 

@@ -34,7 +34,7 @@ demo workspace (real cookies, CSRF and transactions).
 | Reviewer assignment and independent approvals | author cannot review, final approver blocked until required reviewers approve, consulted can comment but not decide, unassigned user cannot decide |
 | Finalized minutes amendment history | author cannot review own minutes, finalize requires review, DB trigger on finalized minutes, amendment requires reason, v1 superseded / v2 finalized |
 | Linked actions and verification independence | decision → action, assignee cannot verify, named verifier only, reject needs reason, due-date change needs reason, manager-only cancel with reason |
-| Change approval and blocked closure | impact fields required before review, final approver independence, frozen version trigger, closure blockers (effectiveness, unverified action, unpublished document), documented exception, seeded CHG-004 blocked |
+| Change approval and blocked closure | impact fields required before review, final approver independence, frozen version trigger, closure blockers (effectiveness, unverified action, unpublished document), documented exception, seeded CHG-005 blocked |
 | Improvement unit consistency | unit mismatch, non-comparable window, overlap with baseline, measurement required before effectiveness review, completion blocked by open required action |
 | Notification and recurrence dedupe | reminders twice → 0 new, recurrence twice → 0 new, job failure recorded while other jobs continue, advisory lock prevents overlapping runs |
 | Session reset and expiry | inactivity expiry, sliding renewal up to the absolute limit, logout, reset replaces only own workspace (audited), confirmation required, session-creation rate limit, record quota |

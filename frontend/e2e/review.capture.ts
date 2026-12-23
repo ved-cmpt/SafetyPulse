@@ -11,7 +11,7 @@ const PAGES: Array<[string, string]> = [
   ["documents", "/app/documents"], ["reviews", "/app/reviews"], ["committees", "/app/committees"], ["actions", "/app/actions"],
   ["changes", "/app/changes"], ["improvements", "/app/improvements"], ["reports", "/app/reports"], ["notifications", "/app/notifications"],
 ];
-const RECORDS: Array<[string, string]> = [["program", "PRG-005"], ["obligation", "OBL-016"], ["document", "PRC-001"], ["change", "CHG-004"], ["meeting", "MTG-002"], ["action", "ACT-001"], ["improvement", "IMP-001"]];
+const RECORDS: Array<[string, string]> = [["program", "PRG-005"], ["obligation", "OBL-016"], ["document", "PRC-001"], ["change", "CHG-005"], ["meeting", "MTG-003"], ["action", "ACT-002"], ["improvement", "IMP-002"]];
 
 for (const [size, width, height] of [["1440", 1440, 900], ["390", 390, 844]] as const) {
   test(`review ${size}`, async ({ page }) => {

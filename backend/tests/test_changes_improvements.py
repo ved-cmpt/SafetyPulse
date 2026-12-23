@@ -152,7 +152,13 @@ def test_change_lifecycle_with_closure_gates(demo: Demo, db):
 
     # complete the implementation action with independent verification
     action = demo.get(f"/actions/{change['actions'][0]['id']}")
-    action = demo.transition(f"/actions/{action['id']}", action, "submit", completion_summary="Form configured")
+    action = demo.transition(
+        f"/actions/{action['id']}",
+        action,
+        "submit",
+        completion_summary="Form configured",
+        evidence_reference="DMS-1 (fictional)",
+    )
     demo.as_("coord1")
     demo.transition(f"/actions/{action['id']}", action, "verify")
 
@@ -173,7 +179,7 @@ def test_change_lifecycle_with_closure_gates(demo: Demo, db):
 
 
 def test_seeded_change_is_blocked_by_incomplete_action(demo: Demo):
-    change = demo.find("changes", "CHG-004")
+    change = demo.find("changes", "CHG-005")
     assert change["status"] == "effectiveness_review"
     assert change["closure"]["ready"] is False
     demo.as_("mgr2")
@@ -191,12 +197,12 @@ def test_change_submit_requires_core_fields_and_reject_requires_manager(demo: De
     )
     r = demo.transition(f"/changes/{change['id']}", change, "submit", expect=422)
     assert {"reason", "current_state", "proposed_state"} <= set(r["field_errors"])
-    seeded = demo.find("changes", "CHG-001")
+    seeded = demo.find("changes", "CHG-002")
     demo.as_("coord1")
     seeded = demo.transition(f"/changes/{seeded['id']}", seeded, "begin_assessment")
     assert demo.transition(f"/changes/{seeded['id']}", seeded, "reject", reason="No", expect=403)["code"] == "forbidden"
     demo.as_("mgr1")
-    rejected = demo.transition(f"/changes/{seeded['id']}", seeded, "reject", reason="Duplicate of CHG-002")
+    rejected = demo.transition(f"/changes/{seeded['id']}", seeded, "reject", reason="Duplicate of CHG-003")
     assert rejected["status"] == "rejected"
 
 

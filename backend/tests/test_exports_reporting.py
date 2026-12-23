@@ -213,7 +213,9 @@ def test_dashboard_updates_after_workflow_change(demo: Demo):
     assert mid_rate["denominator"] == before_rate["denominator"] + 1
     assert mid_due["value"] == before_due["value"] + 1
     demo.as_("po1")
-    action = demo.transition(f"/actions/{action['id']}", action, "submit", completion_summary="Done")
+    action = demo.transition(
+        f"/actions/{action['id']}", action, "submit", completion_summary="Done", evidence_reference="DMS-1 (fictional)"
+    )
     demo.as_("coord1")
     demo.transition(f"/actions/{action['id']}", action, "verify")
     demo.as_("mgr1")

@@ -20,6 +20,7 @@ from app.core import clock
 from app.models import (
     Action,
     ActionEvent,
+    ActionSubmission,
     AgendaItem,
     AuditEvent,
     ChangeAffectedDepartment,
@@ -80,13 +81,16 @@ from app.models.enums import (
     ReviewTargetType,
     RevisionStatus,
     Role,
+    SubmissionDecision,
 )
 from app.models.work import ACTION_SOURCE_COLUMNS
 from app.seed import content as C
+from app.seed.cases import Attempt, seed_cases
 from app.services import obligations as obligation_service
 from app.services.changes import version_hash
 from app.services.documents import content_hash
 
+CASE_PREFIXES = {"MTG", "ACT", "CHG", "IMP", "DEC"}
 ORG_NAME = "Northbridge Construction Group (Demo)"
 
 
@@ -112,7 +116,9 @@ class Seeder:
         self.imp: dict[str, Improvement] = {}
         self.prv: dict[str, ProgramReview] = {}
         self.actions: list[Action] = []
-        self.codes: dict[str, int] = {}
+        # The documented case owns 001 (and DEC-002), so older demo records start after it.
+        self.codes: dict[str, int] = dict.fromkeys(CASE_PREFIXES, 1) | {"DEC": 2}
+        self.fixed: dict[str, str] = {}
 
     # ---- helpers --------------------------------------------------------------------------
     def day(self, offset: int) -> date:
@@ -124,6 +130,8 @@ class Seeder:
 
     def code(self, prefix: str, width: int = 3) -> str:
         """Codes are handed out in memory; the counters are stored once at the end of the run."""
+        if prefix in self.fixed:
+            return self.fixed.pop(prefix)
         self.codes[prefix] = value = self.codes.get(prefix, 0) + 1
         return f"{prefix}-{value:0{width}d}"
 
@@ -497,7 +505,7 @@ class Seeder:
                 "coord1",
                 ProgramReviewDecision.CONTINUE,
                 75,
-                "Late records reduced after the pilot (see IMP-001).",
+                "Late records reduced after the pilot (see IMP-002).",
                 "Board checks occasionally missed.",
                 "Keep monthly board check obligation.",
             ),
@@ -1518,7 +1526,7 @@ class Seeder:
             final="mgr2",
             decisions=[("rev1", RC, "QR codes are not usable at all demo sites; add a paper fallback.", -7)],
         )
-        # D6 orientation reference (CHG-003 requires a revision)
+        # D6 orientation reference (CHG-004 requires a revision)
         d6 = self._doc(
             "D6",
             "Contractor Orientation Training Reference",
@@ -1568,7 +1576,7 @@ class Seeder:
             published=-290,
             publisher="coord1",
         )
-        # D8 minutes template: rev1 superseded, rev2 effective (linked to CHG-005)
+        # D8 minutes template: rev1 superseded, rev2 effective (linked to CHG-006)
         d8 = self._doc(
             "D8",
             "Committee Minutes Template",
@@ -1765,7 +1773,7 @@ class Seeder:
 
     def changes(self) -> None:
         A = ReviewDecisionType.APPROVE
-        # CHG-001 submitted, ready for impact assessment (journey 4)
+        # CHG-002 submitted, ready for impact assessment (journey 4)
         self._change(
             "C1",
             "Introduce digital pre-task hazard briefing checklist",
@@ -1792,7 +1800,7 @@ class Seeder:
             before={"status": "draft"},
             after={"status": "submitted"},
         )
-        # CHG-002 stakeholder review pending
+        # CHG-003 stakeholder review pending
         c2 = self._change(
             "C2",
             "Consolidate emergency contact verification evidence",
@@ -1823,7 +1831,7 @@ class Seeder:
             required=["rev1"],
             final="mgr1",
         )
-        # CHG-003 approved, awaiting implementation (affects D6)
+        # CHG-004 approved, awaiting implementation (affects D6)
         c3 = self._change(
             "C3",
             "Update contractor orientation for revised site access sequence",
@@ -1857,7 +1865,7 @@ class Seeder:
             final="mgr1",
             decisions=[("rev2", A, "", -21), ("mgr1", A, "Approved. Revise TRN document via normal review.", -18)],
         )
-        # CHG-004 effectiveness review; closure blocked by an incomplete required action
+        # CHG-005 effectiveness review; closure blocked by an incomplete required action
         c4 = self._change(
             "C4",
             "Relocate Yard B spill kit to the workshop entrance",
@@ -1897,7 +1905,7 @@ class Seeder:
             final="mgr1",
             decisions=[("rev2", A, "", -96), ("mgr1", A, "", -92)],
         )
-        # CHG-005 closed (linked revision published)
+        # CHG-006 closed (linked revision published)
         c5 = self._change(
             "C5",
             "Standardize committee minutes template",
@@ -1945,7 +1953,7 @@ class Seeder:
             d8,
             2,
             C.MINUTES_TEMPLATE_V2,
-            "Standardize decision and action references (CHG-005)",
+            "Standardize decision and action references (CHG-006)",
             RevisionStatus.EFFECTIVE,
             "coord1",
             -145,
@@ -1968,7 +1976,7 @@ class Seeder:
             final="mgr1",
             decisions=[("po1", A, "", -135), ("mgr1", A, "", -132)],
         )
-        # CHG-006 rejected
+        # CHG-007 rejected
         c6 = self._change(
             "C6",
             "Remove quarterly toolbox talk rotation plan",
@@ -2490,6 +2498,7 @@ class Seeder:
         cancel: str | None = None,
         category: str | None = None,
         creator: str = "coord1",
+        attempts: list[Attempt] | None = None,
     ) -> Action:
         prog_id = program.id if program else getattr(source_obj, "program_id", None)
         dept_id = dept or getattr(source_obj, "department_id", None) or (program.department_id if program else None)
@@ -2517,19 +2526,34 @@ class Seeder:
         events: list[tuple[str, str | None, str, str, int]] = [("created", None, "open", creator, created)]
         if status in (ActionStatus.IN_PROGRESS, ActionStatus.SUBMITTED, ActionStatus.VERIFIED):
             events.append(("start", "open", "in_progress", assignee, created + 1))
-        if status in (ActionStatus.SUBMITTED, ActionStatus.VERIFIED):
-            sub = min(due - 1, -1) if status == ActionStatus.VERIFIED else -1
-            sub = max(sub, created + 1)
-            a.submitted_at = self.at(sub)
+        if attempts is None:
+            attempts = []
+            if status in (ActionStatus.SUBMITTED, ActionStatus.VERIFIED):
+                sub = max(min(due - 1, -1) if status == ActionStatus.VERIFIED else -1, created + 1)
+                reviewer = (verified_by or verifier or "coord1") if status == ActionStatus.VERIFIED else None
+                number = zlib.crc32(title.encode()) % 3000 + 6000
+                attempts.append(
+                    Attempt(
+                        sub,
+                        "Completed as described in the action.",
+                        f"DMS-{number} (fictional)",
+                        reviewer,
+                        min(sub + 2, 0) if reviewer else None,
+                    )
+                )
+        for t in attempts:
+            a.submitted_at = self.at(t.submitted)
             a.submitted_by_id = self.u[assignee].id
-            a.completion_summary = "Completed as described; record reference DMS-demo (fictional)."
-            events.append(("submit", "in_progress", "submitted", assignee, sub))
-        if status == ActionStatus.VERIFIED:
-            vb = verified_by or verifier or "coord1"
-            ver = min(int((a.submitted_at - self.now).total_seconds() // 86400) + 2, 0)  # type: ignore[operator]
-            a.verified_at = self.at(ver)
-            a.verified_by_id = self.u[vb].id
-            events.append(("verify", "submitted", "verified", vb, ver))
+            a.completion_summary = t.summary
+            events.append(("submit", "in_progress", "submitted", assignee, t.submitted))
+            if t.reviewer is None or t.reviewed is None:
+                continue
+            if t.returned:
+                events.append(("reject", "submitted", "in_progress", t.reviewer, t.reviewed))
+            else:
+                a.verified_at = self.at(t.reviewed)
+                a.verified_by_id = self.u[t.reviewer].id
+                events.append(("verify", "submitted", "verified", t.reviewer, t.reviewed))
         if status == ActionStatus.CANCELED:
             a.cancel_reason = cancel
             a.canceled_by_id = self.u["mgr1"].id
@@ -2537,6 +2561,25 @@ class Seeder:
         a.version = len(events)
         self.add(a, created=created_at)
         self.db.flush()
+        for n, t in enumerate(attempts, start=1):
+            decision = SubmissionDecision.RETURNED if t.returned else SubmissionDecision.VERIFIED
+            self.add(
+                ActionSubmission(
+                    action_id=a.id,
+                    attempt=n,
+                    summary=t.summary,
+                    evidence_reference=t.evidence,
+                    submitted_by_id=self.u[assignee].id,
+                    submitted_at=self.at(t.submitted),
+                    decision=decision if t.reviewer else None,
+                    reviewer_id=self.u[t.reviewer].id if t.reviewer else None,
+                    reviewed_at=self.at(t.reviewed) if t.reviewed is not None else None,
+                    decision_reason=t.returned,
+                ),
+                created=self.at(t.submitted),
+            )
+        notes = {("submit", t.submitted): t.summary for t in attempts}
+        notes |= {("reject", t.reviewed): t.returned or "" for t in attempts if t.reviewed is not None}
         for etype, frm, to, actor, when in events:
             self.add(
                 ActionEvent(
@@ -2545,7 +2588,7 @@ class Seeder:
                     actor_id=self.u[actor].id,
                     from_status=frm,
                     to_status=to,
-                    note=cancel if etype == "cancel" else "",
+                    note=(cancel or "") if etype == "cancel" else notes.get((etype, when), ""),
                 ),
                 created=self.at(when),
             )
@@ -2664,7 +2707,7 @@ class Seeder:
             X,
             10,
             -50,
-            cancel="Superseded by change CHG-005 template update; no longer required.",
+            cancel="Superseded by change CHG-006 template update; no longer required.",
         )
         # program reviews (4)
         self._action("Pilot a digital briefing record", PR, prv["R-P1a"], "po1", V, -150, -198, verifier="coord2")
@@ -2701,7 +2744,7 @@ class Seeder:
         self._action(
             "Provide scenario rotation schedule for drill procedure", RR, rr["RV3"], "po1", O, 9, -2, prio=Priority.LOW
         )
-        # change requests (4) - CHG-004 has one verified and one in-progress required action (closure blocked)
+        # change requests (4) - CHG-005 has one verified and one in-progress required action (closure blocked)
         self._action(
             "Install signage at relocated Yard B spill kit", CR, chg["C4"], "po2", V, -60, -90, verifier="coord2"
         )
@@ -2811,9 +2854,14 @@ class Seeder:
         self.committees()
         self.improvements()
         self.actions_seed()
+        seed_cases(self)
         self.p["P7"].activation_requested_at = self.at(-1)
         self.notifications()
-        self.db.add_all(CodeCounter(workspace_id=self.ws.id, prefix=k, next_value=v + 1) for k, v in self.codes.items())
+        # Records created later start above the completed case's 101 series.
+        self.db.add_all(
+            CodeCounter(workspace_id=self.ws.id, prefix=k, next_value=max(v, 200 if k in CASE_PREFIXES else 0) + 1)
+            for k, v in self.codes.items()
+        )
         self.db.flush()
         from app.services.jobs import run_reminders
 

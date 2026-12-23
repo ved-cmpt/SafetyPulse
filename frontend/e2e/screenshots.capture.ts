@@ -38,11 +38,11 @@ test("capture documentation screenshots", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/06-document.png` });
 
-  await openByCode(page, "CHG-004");
+  await openByCode(page, "CHG-005");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/07-change-closure.png`, fullPage: true });
 
-  await openByCode(page, "MTG-002");
+  await openByCode(page, "MTG-003");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/08-meeting.png` });
 

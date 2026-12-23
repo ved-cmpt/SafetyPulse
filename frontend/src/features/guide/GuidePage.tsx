@@ -93,7 +93,7 @@ export default function GuidePage() {
           intro="Check & Act: a held meeting records a decision; its follow-up action is completed and independently verified."
           steps={[
             <>
-              <As persona="Casey Brooks" /> Open <CodeLink code="MTG-004" /> (held). Record attendance, draft minutes and record a decision with a follow-up action assigned to Sam Okafor.
+              <As persona="Casey Brooks" /> Open <CodeLink code="MTG-005" /> (held). Record attendance, draft minutes and record a decision with a follow-up action assigned to Sam Okafor.
             </>,
             <>
               <As persona="Sam Okafor" /> Open the action from notifications, start it and submit it with a completion summary.
@@ -102,7 +102,7 @@ export default function GuidePage() {
               <As persona="Casey Brooks" /> Verify the action. Then send the minutes for review; <As persona="Morgan Hale (manager)" /> reviews, and the coordinator finalizes.
             </>,
             <>
-              Print the minutes from the meeting page. <CodeLink code="MTG-003" /> shows minutes in draft; <CodeLink code="MTG-001" /> shows finalized minutes.
+              Print the minutes from the meeting page. <CodeLink code="MTG-004" /> shows minutes in draft; <CodeLink code="MTG-002" /> shows finalized minutes.
             </>,
           ]}
         />
@@ -112,7 +112,7 @@ export default function GuidePage() {
           intro="Plan–Do–Check–Act: a change is assessed, reviewed by stakeholders, implemented through actions and checked for effectiveness."
           steps={[
             <>
-              <As persona="Casey Brooks" /> Open <CodeLink code="CHG-001" /> (submitted), begin assessment, complete the impact assessment and send it for review.
+              <As persona="Casey Brooks" /> Open <CodeLink code="CHG-002" /> (submitted), begin assessment, complete the impact assessment and send it for review.
             </>,
             <>
               <As persona="each reviewer" /> Approve in <Link className="underline" to="/app/reviews?status=awaiting_me">My reviews</Link>. The final approver (a manager) signs off last.
@@ -121,7 +121,7 @@ export default function GuidePage() {
               <As persona="Casey Brooks" /> Start implementation with required actions; complete and verify them, record the effectiveness result.
             </>,
             <>
-              <As persona="Morgan Hale" /> Close the change. Compare <CodeLink code="CHG-004" />, whose closure is blocked by an incomplete action, and <CodeLink code="CHG-005" /> (closed).
+              <As persona="Morgan Hale" /> Close the change. Compare <CodeLink code="CHG-005" />, whose closure is blocked by an incomplete action, and <CodeLink code="CHG-006" /> (closed).
             </>,
           ]}
         />

@@ -92,7 +92,7 @@ test("journey 2: document revision is reviewed, revised, approved and published"
 test("journey 3: committee decision creates an action that is completed and verified; minutes finalized", async ({ page }) => {
   await startDemo(page);
   await switchPersona(page, "Casey Brooks");
-  const meetingUrl = await openByCode(page, "MTG-004");
+  const meetingUrl = await openByCode(page, "MTG-005");
 
   await page.getByRole("button", { name: "Record decision" }).click();
   const dialog = page.getByRole("dialog");
@@ -139,7 +139,7 @@ test("journey 3: committee decision creates an action that is completed and veri
 test("journey 4: change request through review, implementation, effectiveness and closure", async ({ page }) => {
   await startDemo(page);
   await switchPersona(page, "Casey Brooks");
-  const changeUrl = await openByCode(page, "CHG-001");
+  const changeUrl = await openByCode(page, "CHG-002");
   const changeId = idFromUrl(changeUrl);
 
   await runTransition(page, "Begin impact assessment");

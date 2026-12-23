@@ -48,6 +48,6 @@ def test_demo_guide_records_exist(demo: Demo):
     # records referenced by the guided demo script
     assert demo.find("programs", "PRG-007")["status"] == "draft"
     assert demo.find("documents", "PRC-003")["status"] == "effective"
-    assert demo.find("meetings", "MTG-004")["status"] == "held"
-    assert demo.find("changes", "CHG-001")["status"] == "submitted"
-    assert demo.find("changes", "CHG-004")["status"] == "effectiveness_review"
+    assert demo.find("meetings", "MTG-005")["status"] == "held"
+    assert demo.find("changes", "CHG-002")["status"] == "submitted"
+    assert demo.find("changes", "CHG-005")["status"] == "effectiveness_review"

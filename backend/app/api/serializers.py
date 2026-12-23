@@ -53,6 +53,7 @@ from app.schemas.work import (
     ImprovementOut,
     MeetingOut,
 )
+from app.services import access
 from app.services import actions as action_service
 from app.services import committees as committee_service
 from app.services import obligations as obligation_service
@@ -270,6 +271,14 @@ def actions_out(ctx: Ctx, rows: Sequence[Action]) -> list[ActionOut]:
 
 def action_briefs(rows: Sequence[Action]) -> list[ActionBrief]:
     return [ActionBrief.model_validate(a) for a in rows]
+
+
+def related_action(ctx: Ctx, change: ChangeRequest) -> ActionBrief | None:
+    """Related context only. Hidden actions are left out rather than named."""
+    if change.related_action_id is None:
+        return None
+    row = ctx.db.scalar(select(Action).where(Action.id == change.related_action_id, access.scoped(ctx, Action)))
+    return ActionBrief.model_validate(row) if row else None
 
 
 def changes_out(ctx: Ctx, rows: Sequence[ChangeRequest]) -> list[ChangeOut]:
