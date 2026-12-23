@@ -50,6 +50,20 @@ test("capture documentation screenshots", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/09-actions.png` });
 
+  await switchPersona(page, "Casey Brooks");
+  await page.goto("/app/case");
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/11-case-study.png` });
+
+  await page.setViewportSize({ width: 1440, height: 2400 });
+  await openByCode(page, "PROC-101");
+  await page.waitForLoadState("networkidle");
+  await page.locator("main section").filter({ has: page.getByRole("heading", { name: /Compare versions/ }) }).last().screenshot({ path: `${OUT}/12-revision-comparison.png` });
+  await openByCode(page, "ACT-101");
+  await page.waitForLoadState("networkidle");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: `${OUT}/13-committee-action.png` });
+
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/dashboard");
   await page.waitForLoadState("networkidle");

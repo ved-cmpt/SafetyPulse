@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import re
+import sys
 import zipfile
 
 import pytest
@@ -265,3 +266,13 @@ def test_workbook_charts_have_their_own_text(demo: Demo):
     drawings = [z.read(n).decode() for n in sorted(z.namelist()) if n.startswith("xl/drawings/drawing")]
     texts = [re.search(r'cNvPr id="\d+" name="[^"]*" descr="([^"]+)"', d)[1] for d in drawings]
     assert len(texts) == 2 and "completeness" in texts[0] and "exception flag" in texts[1]
+
+
+def test_exports_never_load_image_math(demo: Demo):
+    """CI leaves out CVE-2026-137940 (no fixed release) because this Pillow module is never used. Keep that true."""
+    demo.as_("coord1")
+    p = paths(demo, "starting")
+    for path, fmt in ((p["program"], "docx"), (p["program"], "pdf"), (p["briefing"], "pptx"), (p["briefing"], "pdf")):
+        fetch(demo, path, format=fmt)
+    demo.request("GET", "/exports/management-workbook")
+    assert "PIL.ImageMath" not in sys.modules
