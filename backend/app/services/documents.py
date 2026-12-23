@@ -16,9 +16,10 @@ from sqlalchemy import select
 
 from app.core import clock
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed, invalid_transition
-from app.models import Document, DocumentRevision, User
+from app.models import ChangeRequest, Document, DocumentRevision, User
 from app.models.enums import (
     REVISION_OPEN,
+    ChangeStatus,
     DocumentStatus,
     Priority,
     ReviewTargetType,
@@ -45,6 +46,8 @@ TYPE_PREFIX = {
     "form": "FRM",
     "training_reference": "TRN",
 }
+# A revision raised for a change cannot get ahead of the decision on that change.
+CHANGE_ALLOWS_PUBLICATION = {ChangeStatus.IMPLEMENTATION, ChangeStatus.EFFECTIVENESS_REVIEW, ChangeStatus.CLOSED}
 REV_FIELDS = ["status", "revision_number", "content_hash", "effective_date", "published_at"]
 DOC_FIELDS = ["status", "owner_id", "next_review_date", "archive_reason"]
 
@@ -243,6 +246,14 @@ def transition_revision(ctx: Ctx, revision_id: uuid.UUID, data: RevisionTransiti
         approved = reviews.latest_approved_review_for_revision(ctx, rev)
         if approved is None:
             raise Conflict("No approved review exists for this exact revision content.", code="stale_version")
+        if rev.change_request_id is not None:
+            change = ctx.db.get(ChangeRequest, rev.change_request_id)
+            if change is not None and change.status not in CHANGE_ALLOWS_PUBLICATION:
+                raise Conflict(
+                    f"This revision belongs to {change.code}, which is {change.status.value.replace('_', ' ')}. "
+                    "It can be published once that change is approved and in implementation.",
+                    code="change_not_approved",
+                )
         _publish(ctx, doc, rev)
     elif t == "withdraw":
         if rev.status not in (

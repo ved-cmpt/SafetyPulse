@@ -1,3 +1,4 @@
+import { Downloads, type FileOffer } from "../../components/Downloads";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Plus, Printer, Trash2 } from "lucide-react";
@@ -7,12 +8,10 @@ import { enumOptions, optionsFrom, useAction, useApi, useProgramOptions } from "
 import { meetingTransitions } from "../../lib/permissions";
 import type { CommitteeOut, MeetingDetail } from "../../lib/types";
 import { useMe, useSession } from "../../app/session";
-import { AuditTimeline, Markdown, UserSelect } from "../../components/domain";
+import { ApprovalTrail, AuditTimeline, Markdown, trail, UserSelect } from "../../components/domain";
 import { TransitionBar } from "../../components/TransitionBar";
 import { Badge, Button, ButtonLink, Card, Dialog, ErrorState, LoadingBlock, Notice, PageHeader, RecordLink, Select, StatusBadge, TextArea, TextInput } from "../../components/ui";
 import { MarkdownEditor } from "../documents/MarkdownEditor";
-
-const MEETING_STEPS = ["planned", "held", "minutes_draft", "reviewed", "finalized"];
 
 export default function MeetingDetailPage() {
   const { id = "" } = useParams();
@@ -24,6 +23,7 @@ export default function MeetingDetailPage() {
   const m = q.data;
   const officer = !!viewer && (viewer.id === m.committee.chair_id || viewer.id === m.committee.coordinator_id || ["hse_coordinator", "hse_manager"].includes(viewer.role));
   const readOnly = ["finalized", "canceled"].includes(m.status);
+  const minutes = [...(m.minutes ?? [])].sort((a, b) => b.revision_number - a.revision_number)[0];
   const counts = (m.attendance_counts ?? {}) as Record<string, number>;
   return (
     <>
@@ -32,18 +32,7 @@ export default function MeetingDetailPage() {
         title={m.title}
         meta={
           <>
-            <ol className="flex flex-wrap items-center gap-1 text-xs" aria-label="Meeting lifecycle">
-              {MEETING_STEPS.map((s, i) => {
-                const idx = MEETING_STEPS.indexOf(m.status);
-                return (
-                  <li key={s} aria-current={s === m.status ? "step" : undefined} className={s === m.status ? "rounded bg-teal-700 px-1.5 py-0.5 font-semibold text-white" : idx > i ? "rounded bg-teal-50 px-1.5 py-0.5 text-teal-900" : "rounded bg-slate-100 px-1.5 py-0.5 text-slate-500"}>
-                    {idx > i ? "✓ " : ""}
-                    {label(s)}
-                  </li>
-                );
-              })}
-              {m.status === "canceled" ? <li><StatusBadge status="canceled" /></li> : null}
-            </ol>
+            <StatusBadge status={m.status} />
             <span className="text-sm text-slate-600">{fmtDateTime(m.scheduled_start)}</span>
           </>
         }
@@ -70,7 +59,21 @@ export default function MeetingDetailPage() {
           </Notice>
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-3">
+      {m.status !== "canceled" ? (
+        <ApprovalTrail
+          title={minutes ? `Approval trail for minutes version ${minutes.revision_number}` : "Approval trail for the minutes"}
+          steps={trail(
+            [
+              { label: "Held", at: m.held_at },
+              { label: "Drafted", who: minutes?.author.display_name, at: minutes?.created_at },
+              { label: "Reviewed", who: m.reviewed_by?.display_name, at: m.reviewed_at },
+              { label: "Finalized", who: m.finalized_by?.display_name, at: m.finalized_at },
+            ],
+            m.status !== "finalized",
+          )}
+        />
+      ) : null}
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Agenda meeting={m} canEdit={officer && !readOnly && m.status !== "reviewed"} />
           <Minutes meeting={m} canDraft={officer && !["planned", "canceled", "reviewed"].includes(m.status)} />
@@ -80,39 +83,47 @@ export default function MeetingDetailPage() {
           <Card title="Meeting details">
             <dl className="space-y-2 text-sm">
               <div>
-                <dt className="text-xs uppercase text-slate-500">When</dt>
+                <dt className="text-xs text-slate-500">When</dt>
                 <dd>
                   {fmtDateTime(m.scheduled_start)} – {fmtDateTime(m.scheduled_end)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs uppercase text-slate-500">Where</dt>
+                <dt className="text-xs text-slate-500">Where</dt>
                 <dd>{m.location || "—"}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase text-slate-500">Held</dt>
+                <dt className="text-xs text-slate-500">Held</dt>
                 <dd>{fmtDateTime(m.held_at)}</dd>
               </div>
               <div>
-                <dt className="text-xs uppercase text-slate-500">Minutes reviewed</dt>
+                <dt className="text-xs text-slate-500">Minutes reviewed</dt>
                 <dd>
                   {m.reviewed_by ? `${m.reviewed_by.display_name}, ${fmtDateTime(m.reviewed_at)}` : "—"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs uppercase text-slate-500">Finalized</dt>
+                <dt className="text-xs text-slate-500">Finalized</dt>
                 <dd>
                   {m.finalized_by ? `${m.finalized_by.display_name}, ${fmtDateTime(m.finalized_at)}` : "—"}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs uppercase text-slate-500">Chair / coordinator</dt>
+                <dt className="text-xs text-slate-500">Chair / coordinator</dt>
                 <dd>
                   {committee.data ? `${committee.data.chair.display_name} / ${committee.data.coordinator.display_name}` : "…"}
                 </dd>
               </div>
             </dl>
           </Card>
+          <Downloads
+            title="Meeting documents"
+            files={[
+              { name: "Agenda, minutes and follow-up", path: `/meetings/${m.id}/packet`, formats: [["docx", "Word"], ["pdf", "PDF"]] },
+              ...((m.minutes?.length ?? 0) > 1 ? [{ name: "Minutes as first written", path: `/meetings/${m.id}/packet`, params: { revision: 1 }, formats: [["docx", "Word"], ["pdf", "PDF"]] as FileOffer["formats"] }] : []),
+              { name: "Blank agenda and minutes", path: "/templates/meeting-minutes", formats: [["docx", "Word"], ["pdf", "PDF"]] },
+            ]}
+          />
           <Attendance meeting={m} canEdit={officer && !readOnly && m.status !== "planned"} counts={counts} />
           <AuditTimeline type="meeting" id={m.id} />
         </div>
@@ -280,7 +291,7 @@ function Minutes({ meeting, canDraft }: { meeting: MeetingDetail; canDraft: bool
             <span>
               by {current.author.display_name} · updated {fmtDateTime(current.updated_at)}
             </span>
-            {current.amendment_reason ? <span className="italic">Amendment: “{current.amendment_reason}”</span> : null}
+            {current.amendment_reason ? <span>Amendment: {current.amendment_reason}</span> : null}
           </div>
           <div className="rounded-md border border-dashed border-slate-300 p-3">
             <Markdown source={current.body_markdown} />

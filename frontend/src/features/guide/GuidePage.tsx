@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { usePersonas, useSession } from "../../app/session";
 import { CodeLink } from "../../components/domain";
-import { Badge, Card, Notice, PageHeader } from "../../components/ui";
+import { Badge, ButtonLink, Card, Notice, PageHeader } from "../../components/ui";
 import { label } from "../../lib/format";
 
 function As({ persona }: { persona: string }) {
@@ -12,7 +12,7 @@ function As({ persona }: { persona: string }) {
 function Journey({ n, title, intro, steps }: { n: number; title: string; intro: string; steps: ReactNode[] }) {
   return (
     <Card>
-      <h2 className="text-base font-semibold text-navy-900">
+      <h2 className="text-base font-semibold text-ink">
         Journey {n}: {title}
       </h2>
       <p className="mt-1 text-sm text-slate-700">{intro}</p>
@@ -30,10 +30,22 @@ export default function GuidePage() {
   const personas = usePersonas();
   return (
     <>
-      <PageHeader title="Demo guide" subtitle="Four short journeys through the Plan–Do–Check–Act loop. Use the persona switcher in the header to act as each fictional user." />
+      <PageHeader title="Guided demo" subtitle="Start with the case study, or try one of four short journeys. Switch between people at the bottom left." />
       <Notice tone="info" title="Your private workspace">
-        Everything here is fictional and private to this browser session{me ? ` (${me.workspace.name})` : ""}. Nothing you do affects other visitors. You can reset the workspace to the seeded data from the banner at any time.
+        Everything here is fictional and private to this browser session{me ? ` (${me.workspace.name})` : ""}. Nothing you do affects other visitors. You can reset the workspace to the seeded data from the bottom left at any time.
       </Notice>
+      <Card className="mt-4">
+        <h2 className="text-base font-semibold text-ink">Start here: a finding marked “resolved” without evidence</h2>
+        <p className="mt-1 max-w-3xl text-sm text-slate-700">
+          The case page lists the next steps in order and switches you to the person who can take each one. The <Link className="underline" to="/app/case/completed">completed case</Link> shows the same trail finished, with a follow-up result.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink to="/app/case" variant="primary">
+            Open case study
+          </ButtonLink>
+          <ButtonLink to="/app/queue">Review queue</ButtonLink>
+        </div>
+      </Card>
       <section aria-labelledby="personas-h" className="mt-6">
         <h2 id="personas-h" className="mb-2 text-sm font-semibold">
           Personas
@@ -93,7 +105,7 @@ export default function GuidePage() {
           intro="Check & Act: a held meeting records a decision; its follow-up action is completed and independently verified."
           steps={[
             <>
-              <As persona="Casey Brooks" /> Open <CodeLink code="MTG-004" /> (held). Record attendance, draft minutes and record a decision with a follow-up action assigned to Sam Okafor.
+              <As persona="Casey Brooks" /> Open <CodeLink code="MTG-005" /> (held). Record attendance, draft minutes and record a decision with a follow-up action assigned to Sam Okafor.
             </>,
             <>
               <As persona="Sam Okafor" /> Open the action from notifications, start it and submit it with a completion summary.
@@ -102,7 +114,7 @@ export default function GuidePage() {
               <As persona="Casey Brooks" /> Verify the action. Then send the minutes for review; <As persona="Morgan Hale (manager)" /> reviews, and the coordinator finalizes.
             </>,
             <>
-              Print the minutes from the meeting page. <CodeLink code="MTG-003" /> shows minutes in draft; <CodeLink code="MTG-001" /> shows finalized minutes.
+              Print the minutes from the meeting page. <CodeLink code="MTG-004" /> shows minutes in draft; <CodeLink code="MTG-002" /> shows finalized minutes.
             </>,
           ]}
         />
@@ -112,7 +124,7 @@ export default function GuidePage() {
           intro="Plan–Do–Check–Act: a change is assessed, reviewed by stakeholders, implemented through actions and checked for effectiveness."
           steps={[
             <>
-              <As persona="Casey Brooks" /> Open <CodeLink code="CHG-001" /> (submitted), begin assessment, complete the impact assessment and send it for review.
+              <As persona="Casey Brooks" /> Open <CodeLink code="CHG-002" /> (submitted), begin assessment, complete the impact assessment and send it for review.
             </>,
             <>
               <As persona="each reviewer" /> Approve in <Link className="underline" to="/app/reviews?status=awaiting_me">My reviews</Link>. The final approver (a manager) signs off last.
@@ -121,19 +133,19 @@ export default function GuidePage() {
               <As persona="Casey Brooks" /> Start implementation with required actions; complete and verify them, record the effectiveness result.
             </>,
             <>
-              <As persona="Morgan Hale" /> Close the change. Compare <CodeLink code="CHG-004" />, whose closure is blocked by an incomplete action, and <CodeLink code="CHG-005" /> (closed).
+              <As persona="Morgan Hale" /> Close the change. Compare <CodeLink code="CHG-005" />, whose closure is blocked by an incomplete action, and <CodeLink code="CHG-006" /> (closed).
             </>,
           ]}
         />
       </div>
       <Card className="mt-4">
-        <h2 className="text-base font-semibold text-navy-900">Export the management workbook</h2>
+        <h2 className="text-base font-semibold text-ink">Download the documents</h2>
         <p className="mt-1 text-sm text-slate-700">
-          As a manager, coordinator or program owner, open <Link className="underline" to="/app/reports">Reports</Link> or the dashboard and choose <strong>Export workbook</strong>. The .xlsx file respects your current filters and access.
+          The case page offers the program proposal and committee packet in Word and PDF, briefing slides in PowerPoint and PDF, and the Excel workbook. The dashboard and <Link className="underline" to="/app/reports">Reports</Link> export the workbook with your current filters. Files contain only records you can open.
         </p>
       </Card>
       <Card className="mt-4">
-        <h2 className="text-base font-semibold text-navy-900">Try the permission boundaries</h2>
+        <h2 className="text-base font-semibold text-ink">Try the permission boundaries</h2>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
           <li>
             <strong>Parker Lee (viewer)</strong> sees the dashboard, programs and effective documents but no create, approve or export buttons.

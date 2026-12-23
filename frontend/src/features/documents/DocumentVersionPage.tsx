@@ -36,7 +36,7 @@ export default function DocumentVersionPage() {
           <Notice tone="warning">This version was superseded on {fmtDateTime(r.superseded_at)}. It is kept for history and must not be used as the current procedure.</Notice>
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2" title="Content">
           <Markdown source={r.body_markdown} />
         </Card>

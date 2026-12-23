@@ -92,7 +92,7 @@ test("journey 2: document revision is reviewed, revised, approved and published"
 test("journey 3: committee decision creates an action that is completed and verified; minutes finalized", async ({ page }) => {
   await startDemo(page);
   await switchPersona(page, "Casey Brooks");
-  const meetingUrl = await openByCode(page, "MTG-004");
+  const meetingUrl = await openByCode(page, "MTG-005");
 
   await page.getByRole("button", { name: "Record decision" }).click();
   const dialog = page.getByRole("dialog");
@@ -117,6 +117,7 @@ test("journey 3: committee decision creates an action that is completed and veri
   await runTransition(page, "Submit for verification", {
     fill: async (d) => {
       await d.getByLabel("Completion summary").fill("Checklist v2 issued to crews on the fictional site.");
+      await d.getByLabel("Evidence reference").fill("DMS-3301 checklist v2 (fictional)");
     },
   });
   await expect(page.getByText("Submitted").first()).toBeVisible();
@@ -131,13 +132,15 @@ test("journey 3: committee decision creates an action that is completed and veri
   await page.goto(meetingUrl);
   await runTransition(page, "Approve minutes review");
   await runTransition(page, "Finalize minutes");
-  await expect(page.locator('[aria-current="step"]')).toHaveText(/Finalized/);
+  const trail = page.getByRole("region", { name: /Approval trail for minutes/ });
+  await expect(trail.getByRole("listitem").filter({ hasText: "Finalized" })).toContainText("Morgan Hale");
+  await expect(page.getByRole("button", { name: "Finalize minutes" })).toHaveCount(0);
 });
 
 test("journey 4: change request through review, implementation, effectiveness and closure", async ({ page }) => {
   await startDemo(page);
   await switchPersona(page, "Casey Brooks");
-  const changeUrl = await openByCode(page, "CHG-001");
+  const changeUrl = await openByCode(page, "CHG-002");
   const changeId = idFromUrl(changeUrl);
 
   await runTransition(page, "Begin impact assessment");
@@ -174,6 +177,7 @@ test("journey 4: change request through review, implementation, effectiveness an
   await runTransition(page, "Submit for verification", {
     fill: async (d) => {
       await d.getByLabel("Completion summary").fill("Pilot crew used the form for two weeks.");
+      await d.getByLabel("Evidence reference").fill("DMS-3302 pilot log (fictional)");
     },
   });
   await switchPersona(page, "Casey Brooks");

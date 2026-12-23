@@ -24,6 +24,7 @@ from app.core import clock
 from app.core.config import get_settings
 from app.models import (
     Action,
+    ActionSubmission,
     ChangeAffectedProgram,
     ChangeRequest,
     ChangeVersion,
@@ -55,6 +56,12 @@ from app.models.enums import (
 from app.services.context import Ctx
 
 UPCOMING_DAYS = 14
+COMPLETENESS_KEY = "documentation_completeness"
+COMPLETENESS_DEFINITION = (
+    "Reviewed completion submissions that hold an evidence reference, a reviewer and a review date / all completion "
+    "submissions reviewed in the period. Each reviewed attempt counts once, including returned ones. Pending "
+    "submissions and canceled actions are excluded. A complete record is not the same as an approved one."
+)
 
 
 @dataclass
@@ -113,6 +120,61 @@ def _rate(num: int, den: int) -> tuple[float | None, str]:
         return None, "N/A"
     value = round(100.0 * num / den, 1)
     return value, f"{value:.1f}%"
+
+
+@dataclass
+class Completeness:
+    numerator: int
+    denominator: int
+    value: float | None
+    display: str
+    period_from: date
+    period_to: date
+    source: str
+
+
+def reviewed_submissions(ctx: Ctx, f: Filters) -> list[Any]:
+    """Predicates for completion submissions reviewed inside the period, dated by the review decision."""
+    f = f.resolved(ctx.today())
+    assert f.period_from and f.period_to
+    lo, hi = clock.local_day_bounds_utc(f.period_from, f.period_to, ctx.tz)
+    return [
+        *MetricQueries(ctx, f).actions(),
+        Action.id == ActionSubmission.action_id,
+        Action.status != ActionStatus.CANCELED,
+        ActionSubmission.decision.is_not(None),
+        ActionSubmission.reviewed_at >= lo,
+        ActionSubmission.reviewed_at < hi,
+    ]
+
+
+def submission_is_complete() -> Any:
+    return and_(
+        func.coalesce(func.trim(ActionSubmission.evidence_reference), "") != "",
+        ActionSubmission.reviewer_id.is_not(None),
+        ActionSubmission.reviewed_at.is_not(None),
+    )
+
+
+def documentation_completeness(ctx: Ctx, filters: Filters) -> Completeness:
+    f = filters.resolved(ctx.today())
+    assert f.period_from and f.period_to
+    num, den = ctx.db.execute(
+        select(
+            func.count(ActionSubmission.id.distinct()).filter(submission_is_complete()),
+            func.count(ActionSubmission.id.distinct()),
+        ).where(*reviewed_submissions(ctx, f))
+    ).one()
+    value, display = _rate(num, den)
+    return Completeness(
+        num,
+        den,
+        value,
+        display,
+        f.period_from,
+        f.period_to,
+        f"Action completion submissions reviewed {clock.long_date(f.period_from)} to {clock.long_date(f.period_to)}",
+    )
 
 
 def _link(path: str, f: Filters, **extra: Any) -> str:
@@ -464,6 +526,21 @@ def compute(ctx: Ctx, filters: Filters) -> Dashboard:
             verified,
             created,
             link=_link("/app/actions", f, created_from=f.period_from, created_to=f.period_to),
+        )
+    )
+    completeness = documentation_completeness(ctx, f)
+    metrics.append(
+        Metric(
+            COMPLETENESS_KEY,
+            "Documentation completeness",
+            completeness.value,
+            completeness.display,
+            COMPLETENESS_DEFINITION,
+            "period",
+            completeness.numerator,
+            completeness.denominator,
+            link=_link("/app/queue", f, flag="missing_documentation"),
+            note=completeness.source,
         )
     )
     turnaround = db.execute(

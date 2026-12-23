@@ -5,7 +5,7 @@ import { api, ApiError } from "../../lib/api";
 import { fmtDate, fmtDateTime, label } from "../../lib/format";
 import { enumOptions, useAction, useApi } from "../../lib/hooks";
 import { actionTransitions } from "../../lib/permissions";
-import type { ActionDetail } from "../../lib/types";
+import type { ActionDetail, ActionSubmissionOut } from "../../lib/types";
 import { useSession } from "../../app/session";
 import { AuditTimeline, UserSelect } from "../../components/domain";
 import { TransitionBar } from "../../components/TransitionBar";
@@ -16,6 +16,7 @@ export default function ActionDetailPage() {
   const { viewer } = useSession();
   const q = useApi<ActionDetail>(`/actions/${id}`);
   const [summary, setSummary] = useState("");
+  const [evidence, setEvidence] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   if (q.isLoading) return <LoadingBlock rows={8} />;
   if (q.isError || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -35,8 +36,9 @@ export default function ActionDetailPage() {
         meta={
           <>
             <StatusBadge status={a.status} overdue={a.is_overdue} />
-            <StatusBadge status={a.priority} />
+            <Badge>{`${label(a.priority)} priority`}</Badge>
             {a.is_required ? <Badge tone="info">Required for parent closure</Badge> : null}
+            {a.reopened_count ? <Badge tone="warning">{a.reopened_count === 1 ? "Reopened once" : `Reopened ${a.reopened_count} times`}</Badge> : null}
           </>
         }
         actions={
@@ -50,14 +52,19 @@ export default function ActionDetailPage() {
               specs={actionTransitions(viewer, a)}
               onSubmit={(p) => api.post(`/actions/${a.id}/transitions`, { ...p, expected_version: a.version })}
               extraFields={(t) =>
-                t === "submit" ? <TextArea label="Completion summary" required value={summary} onChange={(e) => setSummary(e.target.value)} hint={`Criteria: ${a.completion_criteria}`} /> : null
+                t === "submit" ? (
+                  <div className="space-y-3">
+                    <TextArea label="Completion summary" required value={summary} onChange={(e) => setSummary(e.target.value)} hint={`Criteria: ${a.completion_criteria}`} />
+                    <TextInput label="Evidence reference" value={evidence} onChange={(e) => setEvidence(e.target.value)} placeholder="For example a document or form number" hint="A submission without one can be sent, but it cannot be verified." />
+                  </div>
+                ) : null
               }
-              buildExtra={(t) => (t === "submit" ? (summary.trim().length < 3 ? "Describe what was done." : { completion_summary: summary.trim() }) : null)}
+              buildExtra={(t) => (t === "submit" ? (summary.trim().length < 3 ? "Describe what was done." : { completion_summary: summary.trim(), evidence_reference: evidence.trim() || null }) : null)}
             />
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Action details">
             <DefinitionList
@@ -74,17 +81,10 @@ export default function ActionDetailPage() {
             />
             {a.description ? <p className="mt-4 whitespace-pre-line text-sm">{a.description}</p> : null}
             <div className="mt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Completion criteria</p>
+              <p className="text-xs font-medium text-slate-500">Completion criteria</p>
               <p className="mt-0.5 whitespace-pre-line text-sm">{a.completion_criteria}</p>
             </div>
-            {a.completion_summary ? (
-              <div className="mt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Completion summary</p>
-                <p className="mt-0.5 whitespace-pre-line text-sm">{a.completion_summary}</p>
-                <p className="text-xs text-slate-600">Submitted {fmtDateTime(a.submitted_at)}</p>
-              </div>
-            ) : null}
-            {a.verified_by ? <p className="mt-3 text-sm text-emerald-900">Independently verified by {a.verified_by.display_name} on {fmtDateTime(a.verified_at)}.</p> : null}
+            {a.verified_by ? <p className="mt-3 text-sm text-teal-900">Independently verified by {a.verified_by.display_name} on {fmtDateTime(a.verified_at)}.</p> : null}
             {a.cancel_reason ? (
               <div className="mt-3">
                 <Notice tone="warning" title="Canceled">
@@ -93,6 +93,7 @@ export default function ActionDetailPage() {
               </div>
             ) : null}
           </Card>
+          <Submissions rows={a.submissions ?? []} />
           <Card title="Activity timeline">
             {!a.events?.length ? (
               <p className="text-sm text-slate-600">No activity yet.</p>
@@ -112,7 +113,7 @@ export default function ActionDetailPage() {
                     <p className="text-xs text-slate-600">
                       {ev.actor.display_name} · {fmtDateTime(ev.created_at)}
                     </p>
-                    {ev.note ? <p className="mt-0.5 text-xs italic text-slate-700">“{ev.note}”</p> : null}
+                    {ev.note ? <p className="mt-0.5 text-xs text-slate-700">{ev.note}</p> : null}
                     {ev.details ? (
                       <p className="mt-0.5 break-words text-xs text-slate-700">
                         {Object.entries(ev.details)
@@ -130,6 +131,42 @@ export default function ActionDetailPage() {
       </div>
       {editOpen ? <EditActionDialog action={a} onClose={() => setEditOpen(false)} /> : null}
     </>
+  );
+}
+
+/** Every completion attempt with its own evidence and decision. Newest first. */
+function Submissions({ rows }: { rows: ActionSubmissionOut[] }) {
+  return (
+    <Card title="Completion submissions" bodyClassName="p-0">
+      {rows.length === 0 ? (
+        <p className="p-4 text-sm text-slate-600">Nothing submitted yet.</p>
+      ) : (
+        <ol className="divide-y divide-slate-200">
+          {rows
+            .slice()
+            .reverse()
+            .map((s) => (
+              <li key={s.id} className="px-4 py-3 text-sm">
+                <p className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">Attempt {s.attempt}</span>
+                  <StatusBadge status={s.decision ?? "submitted"} />
+                </p>
+                <p className="mt-1 whitespace-pre-line">{s.summary}</p>
+                <p className={s.evidence_reference ? "mt-1" : "mt-1 text-amber-900"}>{s.evidence_reference ? `Evidence: ${s.evidence_reference}` : "No evidence reference"}</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Submitted by {s.submitted_by.display_name}, {fmtDateTime(s.submitted_at)}
+                </p>
+                {s.reviewer ? (
+                  <p className="text-xs text-slate-600">
+                    {label(s.decision)} by {s.reviewer.display_name}, {fmtDateTime(s.reviewed_at)}
+                  </p>
+                ) : null}
+                {s.decision_reason ? <p className="mt-1 border-l-2 border-amber-500 pl-3">{s.decision_reason}</p> : null}
+              </li>
+            ))}
+        </ol>
+      )}
+    </Card>
   );
 }
 

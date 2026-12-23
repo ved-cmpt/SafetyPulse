@@ -1,6 +1,6 @@
 /**
  * Captures documentation screenshots from a running instance (not part of the test suite).
- *   E2E_BASE_URL=http://127.0.0.1:8080 npx playwright test --config e2e/screenshots.config.ts
+ *   E2E_BASE_URL=http://localhost:8010 npx playwright test --config e2e/screenshots.config.ts
  */
 import { expect, test } from "@playwright/test";
 import { openByCode, startDemo, switchPersona } from "./helpers";
@@ -38,17 +38,31 @@ test("capture documentation screenshots", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/06-document.png` });
 
-  await openByCode(page, "CHG-004");
+  await openByCode(page, "CHG-005");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/07-change-closure.png`, fullPage: true });
 
-  await openByCode(page, "MTG-002");
+  await openByCode(page, "MTG-003");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/08-meeting.png` });
 
   await page.goto("/app/actions");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${OUT}/09-actions.png` });
+
+  await switchPersona(page, "Casey Brooks");
+  await page.goto("/app/case");
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: `${OUT}/11-case-study.png` });
+
+  await page.setViewportSize({ width: 1440, height: 2400 });
+  await openByCode(page, "PROC-101");
+  await page.waitForLoadState("networkidle");
+  await page.locator("main section").filter({ has: page.getByRole("heading", { name: /Compare versions/ }) }).last().screenshot({ path: `${OUT}/12-revision-comparison.png` });
+  await openByCode(page, "ACT-101");
+  await page.waitForLoadState("networkidle");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.screenshot({ path: `${OUT}/13-committee-action.png` });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/app/dashboard");

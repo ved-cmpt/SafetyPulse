@@ -144,7 +144,7 @@ export default function ChangeFormPage() {
             ))}
           </FormSection>
         ))}
-        <fieldset className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4 md:grid-cols-2">
+        <fieldset className="grid gap-4 rounded border border-rule bg-white p-4 md:grid-cols-2">
           <legend className="px-1 text-sm font-semibold">Affected records</legend>
           <MultiCheck legend="Affected documents" options={docOpts} value={affectedDocs} onChange={(v) => form.setValue("affected_document_ids", v)} />
           <MultiCheck

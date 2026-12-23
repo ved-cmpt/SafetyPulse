@@ -10,10 +10,10 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { Link } from "react-router";
-import { AlertTriangle, ChevronLeft, ChevronRight, Inbox, Loader2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Inbox, Loader2, X } from "lucide-react";
 import { ApiError } from "../lib/api";
 import { label } from "../lib/format";
-import { TONE_CLASSES, toneFor, type Tone } from "../lib/status";
+import { TONE_CLASSES, TONE_MARKS, TONE_TEXT, toneFor, type Tone } from "../lib/status";
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
@@ -46,7 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+        "inline-flex items-center justify-center whitespace-nowrap gap-1.5 rounded-md whitespace-nowrap font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60",
         size === "sm" ? "px-2.5 py-1 text-sm" : "px-3.5 py-2 text-sm",
         VARIANTS[variant],
         className,
@@ -63,7 +63,7 @@ export function ButtonLink({ to, children, variant = "secondary", icon, classNam
   return (
     <Link
       to={to}
-      className={cx("inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-medium", VARIANTS[variant], className)}
+      className={cx("inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-sm whitespace-nowrap font-medium", VARIANTS[variant], className)}
     >
       {icon}
       {children}
@@ -74,23 +74,27 @@ export function ButtonLink({ to, children, variant = "secondary", icon, classNam
 // ---- badges -----------------------------------------------------------------------------------------
 export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset", TONE_CLASSES[tone], className)}>
+    <span className={cx("inline-flex items-center whitespace-nowrap rounded-sm border px-1.5 text-xs leading-5", TONE_CLASSES[tone], className)}>
       {children}
     </span>
   );
 }
 
-/** Status chip with a text label (never color alone). */
+function Mark({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span className={cx("inline-flex items-baseline gap-1.5 whitespace-nowrap", TONE_TEXT[tone])}>
+      <span className={cx("inline-block h-2 w-2 shrink-0", TONE_MARKS[tone])} aria-hidden />
+      <span>{children}</span>
+    </span>
+  );
+}
+
+/** Status marker with a text label (never color alone). */
 export function StatusBadge({ status, overdue }: { status: string | null | undefined; overdue?: boolean }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-1">
-      <Badge tone={toneFor(status)}>{label(status)}</Badge>
-      {overdue ? (
-        <Badge tone="danger">
-          <AlertTriangle className="mr-0.5 h-3 w-3" aria-hidden />
-          Overdue
-        </Badge>
-      ) : null}
+    <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
+      <Mark tone={toneFor(status)}>{label(status)}</Mark>
+      {overdue ? <Mark tone="danger">Overdue</Mark> : null}
     </span>
   );
 }
@@ -143,14 +147,14 @@ export function PageHeader({
 
 export function Card({ title, actions, children, className, bodyClassName }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; bodyClassName?: string }) {
   return (
-    <section className={cx("rounded-lg border border-slate-200 bg-white shadow-sm", className)}>
+    <section className={cx("rounded border border-rule bg-white", className)}>
       {title || actions ? (
-        <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3">
+        <div className="flex items-center justify-between gap-2 border-b border-rule px-4 py-2.5">
           {title ? <h2 className="text-sm font-semibold text-slate-900">{title}</h2> : <span />}
           {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
         </div>
       ) : null}
-      <div className={cx("p-4", bodyClassName)}>{children}</div>
+      <div className={bodyClassName ?? "p-4"}>{children}</div>
     </section>
   );
 }
@@ -160,7 +164,7 @@ export function DefinitionList({ items, columns = 2 }: { items: Array<[string, R
     <dl className={cx("grid gap-x-6 gap-y-3", columns === 1 ? "grid-cols-1" : columns === 2 ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1 sm:grid-cols-3")}>
       {items.map(([k, v]) => (
         <div key={k} className="min-w-0">
-          <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{k}</dt>
+          <dt className="text-xs text-slate-600">{k}</dt>
           <dd className="mt-0.5 break-words text-sm text-slate-900">{v ?? "—"}</dd>
         </div>
       ))}
@@ -214,10 +218,10 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 
 export function Notice({ tone = "info", title, children }: { tone?: "info" | "warning" | "danger" | "success"; title?: string; children: ReactNode }) {
   const cls = {
-    info: "border-sky-200 bg-sky-50 text-sky-950",
+    info: "border-rule bg-paper text-slate-800",
     warning: "border-amber-200 bg-amber-50 text-amber-950",
     danger: "border-red-200 bg-red-50 text-red-950",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-950",
+    success: "border-teal-700/40 bg-white text-teal-900",
   }[tone];
   return (
     <div className={cx("rounded-md border px-3 py-2 text-sm", cls)} role={tone === "danger" ? "alert" : undefined}>
@@ -229,7 +233,7 @@ export function Notice({ tone = "info", title, children }: { tone?: "info" | "wa
 
 // ---- form fields ------------------------------------------------------------------------------------
 const inputCls =
-  "block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm placeholder:text-slate-400 disabled:bg-slate-100 aria-[invalid=true]:border-red-500";
+  "block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 disabled:bg-slate-100 aria-[invalid=true]:border-red-500";
 
 export function Field({
   label: text,
@@ -401,7 +405,7 @@ export function Dialog({
         onClose();
       }}
       className={cx(
-        "m-auto w-[calc(100%-2rem)] rounded-lg border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50",
+        "m-auto w-[calc(100%-2rem)] rounded border border-rule bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50",
         wide ? "max-w-3xl" : "max-w-lg",
       )}
     >
@@ -451,7 +455,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label: ariaLabel
           )}
         >
           {t.label}
-          {t.count !== undefined ? <span className="ml-1.5 rounded-full bg-slate-100 px-1.5 text-xs text-slate-700">{t.count}</span> : null}
+          {t.count !== undefined ? <span className="ml-1.5 text-xs text-slate-500">{t.count}</span> : null}
         </button>
       ))}
     </div>
@@ -475,6 +479,9 @@ export interface Column<T> {
   hideSm?: boolean;
 }
 
+/** Keep short values such as dates on one line. */
+const isDateColumn = (header: string) => /^(due|next|effective|approved|superseded|date|target|created|submitted|started|finished|scheduled|when)\b/i.test(header);
+
 export function DataTable<T>({
   columns,
   rows,
@@ -489,23 +496,23 @@ export function DataTable<T>({
   rowClassName?: (row: T) => string | undefined;
 }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="min-w-full divide-y divide-slate-200 text-sm">
+    <div className="register overflow-x-auto rounded border border-rule bg-white">
+      <table role="table" className="min-w-full divide-y divide-rule text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className="bg-slate-50">
-          <tr>
+        <thead role="rowgroup" className="bg-paper">
+          <tr role="row">
             {columns.map((c) => (
-              <th key={c.header} scope="col" className={cx("px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-600", c.hideSm && "hidden md:table-cell", c.className)}>
+              <th key={c.header} role="columnheader" scope="col" className={cx("px-3 py-2 text-left text-xs font-semibold text-slate-600", c.hideSm && "hidden md:table-cell", c.className)}>
                 {c.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody role="rowgroup" className="divide-y divide-slate-200">
           {rows.map((r) => (
-            <tr key={rowKey(r)} className={cx("hover:bg-slate-50", rowClassName?.(r))}>
+            <tr key={rowKey(r)} role="row" className={cx("hover:bg-slate-50", rowClassName?.(r))}>
               {columns.map((c) => (
-                <td key={c.header} className={cx("px-3 py-2 align-top", c.hideSm && "hidden md:table-cell", c.className)}>
+                <td key={c.header} role="cell" data-label={c.header} className={cx("px-3 py-2 align-top", isDateColumn(c.header) && "md:whitespace-nowrap", c.hideSm && "hidden md:table-cell", c.className)}>
                   {c.cell(r)}
                 </td>
               ))}

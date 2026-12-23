@@ -1,6 +1,6 @@
 name: safetypulse
 
-# Local Docker-first stack. Host ports are deliberately non-default (5433 / 8080)
+# Local Docker-first stack. Host ports are deliberately non-default (5433 / 8010)
 # so SafetyPulse can run beside other local projects.
 services:
   db:
@@ -31,10 +31,14 @@ services:
       APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+psycopg://safetypulse:${POSTGRES_PASSWORD:-safetypulse_local_only}@db:5432/safetypulse
       SESSION_SECRET: ${SESSION_SECRET:-local-development-secret-not-for-production}
-      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8010}
       SECURE_COOKIES: ${SECURE_COOKIES:-false}
       DEMO_SESSION_TTL: ${DEMO_SESSION_TTL:-120}
       DEMO_MAX_RECORDS: ${DEMO_MAX_RECORDS:-100}
+      DEMO_SESSIONS_PER_IP_PER_HOUR: ${DEMO_SESSIONS_PER_IP_PER_HOUR:-30}
+      DEMO_MAX_ACTIVE_WORKSPACES: ${DEMO_MAX_ACTIVE_WORKSPACES:-200}
+      # web processes; each uses about 140 MB
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-1}
     depends_on:
       db:
         condition: service_healthy
@@ -44,7 +48,7 @@ services:
     build: .
     environment: *app-env
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8010:8080"
     depends_on:
       migrate:
         condition: service_completed_successfully

@@ -54,7 +54,7 @@ export function FormShell({
 
 export function FormSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <fieldset className="rounded-lg border border-slate-200 bg-white p-4">
+    <fieldset className="rounded border border-rule bg-white p-4">
       <legend className="px-1 text-sm font-semibold text-slate-900">{title}</legend>
       {description ? <p className="mb-3 text-xs text-slate-600">{description}</p> : null}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{children}</div>

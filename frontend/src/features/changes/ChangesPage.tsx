@@ -14,23 +14,15 @@ export function ChangePipeline({ status }: { status: string }) {
   const steps = ["draft", "submitted", "impact_assessment", "stakeholder_review", "approved", "implementation", "effectiveness_review", "closed"];
   const idx = steps.indexOf(status);
   return (
-    <ol className="flex flex-wrap items-center gap-1 text-xs" aria-label="Change lifecycle">
-      {steps.map((s, i) => (
-        <li key={s} className="flex items-center gap-1">
-          <span
-            aria-current={s === status ? "step" : undefined}
-            className={
-              s === status ? "rounded bg-teal-700 px-1.5 py-0.5 font-semibold text-white" : idx >= 0 && i < idx ? "rounded bg-teal-50 px-1.5 py-0.5 text-teal-900" : "rounded bg-slate-100 px-1.5 py-0.5 text-slate-500"
-            }
-          >
-            {idx >= 0 && i < idx ? "✓ " : ""}
-            {label(s)}
-          </span>
-          {i < steps.length - 1 ? <span className="text-slate-300" aria-hidden>›</span> : null}
-        </li>
-      ))}
-      {idx < 0 ? <li className="ml-2"><StatusBadge status={status} /></li> : null}
-    </ol>
+    <p className="flex items-center gap-3 text-sm">
+      <StatusBadge status={status} />
+      {idx >= 0 ? (
+        <span className="text-slate-600">
+          Stage {idx + 1} of {steps.length}
+          {idx < steps.length - 1 ? `, next: ${label(steps[idx + 1]).toLowerCase()}` : ""}
+        </span>
+      ) : null}
+    </p>
   );
 }
 

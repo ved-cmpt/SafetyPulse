@@ -1,24 +1,75 @@
 # QA and test report
 
-All results below come from real runs on the development machine (Windows 11, Docker Desktop
-29.6, PostgreSQL 17 in Docker, Python 3.12.10, Node 24.18) on 2026-12-22. Nothing is mocked at
-the API ↔ database boundary.
+Results come from real runs on one development machine (Windows 11, Docker Desktop, PostgreSQL 17 in Docker, Python 3.12,
+Node 24) on December 22 and 23, 2026. Nothing is mocked between the API and the database.
+
+## Latest results
+
+| Check | Result |
+|---|---|
+| Backend tests against PostgreSQL | **131 passed** |
+| Frontend unit tests | **41 passed** in 10 files |
+| Browser tests (Chromium) against the production image | **24 passed**, retries disabled |
+| Ruff lint and format, mypy, ESLint, TypeScript | no problems |
+| Migrations: empty database, down to base and up again, model drift check | passed |
+| Migration 0002 to 0003 on a copy of a database with real demo rows | passed; no rows lost |
+| Clean clone started from the README on other ports | started; 10 case and workbook browser tests passed |
+| `npm audit --omit=dev` | 0 vulnerabilities |
+| `pip-audit --strict` on the locked runtime set | none, with one documented exception (below) |
+
+**Audit exception.** CVE-2026-137940 affects the `ImageMath` module of Pillow 13.0.0. No fixed release is listed. Pillow is needed by the
+PDF and PowerPoint libraries. The app never loads that module and accepts no images, and a test checks that it stays unloaded.
+The exception names this one ID and should be removed when a fix is released.
+
+## Requirements
+
+Working means implemented and covered by the evidence named. Section numbers refer to
+[PROJECT_SPEC.md](PROJECT_SPEC.md).
+
+| Requirement | Status | Evidence |
+|---|---|---|
+| FR-01 Landing page, shell, navigation | Working | browser tests: smoke, mobile and keyboard, landing accessibility; checked at 1440 and 390 px |
+| FR-02 Programs | Working | `test_programs_obligations.py` |
+| FR-03 Obligations and evidence | Working | `test_programs_obligations.py`, journey 1 |
+| FR-04 Controlled documents | Working | `test_documents_reviews.py`, journey 2 |
+| FR-05 Stakeholder reviews | Working | `test_documents_reviews.py`, journey 2 |
+| FR-06 Committees and meetings | Working | `test_committees_actions.py`, journey 3 |
+| FR-07 Actions and improvements | Working | `test_committees_actions.py`, `test_changes_improvements.py` |
+| FR-08 Change management | Working | `test_changes_improvements.py`, journey 4 |
+| FR-09 Notifications and audit | Working | `test_jobs.py`, `test_sessions_security.py` |
+| FR-10 Dashboard, reports, workbook | Working | `test_exports_reporting.py`, `workbook.spec.ts` |
+| Roles, scope, workspace isolation | Working | `test_isolation_scope.py`, two-session browser test |
+| Seed data, scheduled jobs, hosting mode | Working | `test_seed.py`, `test_jobs.py`, `test_hosting.py` |
+| Public deployment | Prepared, not tested here | [deployment.md](deployment.md); only simulated locally |
+| Open and completed improvement cases, separate codes | Working | `test_cases.py`, `case.spec.ts` |
+| Case timeline, blocked reasons, next person | Working | `test_starting_case_can_be_worked_to_the_follow_up_gate`, `case.spec.ts` |
+| Outcome stays pending until follow-up ends | Working | same test; no shortcut exists |
+| Feedback tied to a revision, answered by someone else | Working | `test_feedback_is_tied_to_a_revision_and_answered_by_someone_else` |
+| Draft communications, never sent | Working | `test_communications_are_drafts_with_version_checks` |
+| Documentation completeness: 3 of 4 is 75%, pending rows change nothing, zero is N/A | Working | `test_completeness_counts_each_reviewed_attempt_once` |
+| Action verification rate unchanged | Working | `test_verification_rate_is_not_affected_by_completeness` |
+| Due yesterday is overdue, due today is not | Working | `test_overdue_starts_the_day_after_the_due_date` |
+| Review queue with overlapping flags, records counted once | Working | `test_queue_flags_overlap_but_records_are_counted_once` |
+| Workbook tables, typed cells, charts, check formulas, review date | Working | `test_exports_reporting.py`; recalculated in LibreOffice |
+| Proposal and packet (Word, PDF), briefing (PowerPoint, PDF), templates | Working | `test_document_exports.py`, every page inspected |
+| Drafts and other workspaces refused in files | Working | `test_every_record_in_a_file_is_checked`, `test_files_do_not_cross_workspaces` |
+| Finalized minutes unchanged after later edits | Working | `test_regenerated_files_follow_the_records_but_finalized_minutes_do_not_change` |
+| Same figures in the app and every format | Working | `test_completed_case_agrees_across_app_and_every_format` (`OBS-101`, `ACT-101`) |
+| Example set | Working | [`portfolio/SafetyPulse/`](../portfolio/SafetyPulse/) |
+
+## Generated documents
+
+| Check | Result |
+|---|---|
+| Page images of the example Word, PDF, PowerPoint and Excel files | inspected; clipped text, split headings and misaligned cells were fixed and the changed pages checked again |
+| Workbook recalculated in LibreOffice | 53 formulas, no errors, every server check reads "Agrees" |
+| Review date moved from December 22 to January 15 | overdue actions 4 to 14, the same as a separate count of the `Actions` sheet; the snapshot checks did not change |
+| Microsoft Word, Excel and PowerPoint | **not tested**; files were opened with LibreOffice and the Python libraries only |
 
 ## Backend
 
-| Check | Command | Result |
-|---|---|---|
-| Lint | `uv run ruff check app tests alembic` | pass |
-| Format | `uv run ruff format --check app tests alembic` | pass (71 files) |
-| Types | `uv run mypy app` | pass (57 files, 0 issues) |
-| Migrations | `alembic upgrade head` → `downgrade base` → `upgrade head`, `alembic check` | pass, no model/migration drift |
-| Deterministic seed | `FIXED_NOW=2026-12-15T18:00:00Z uv run python -m app.seed --check` | pass, identical counts on repeat |
-| Integration tests | `uv run pytest --cov=app` | **87 passed**, 89 % line coverage (see final run below) |
-| Dependency audit | `uvx pip-audit --strict` on the exported locked runtime set | no known vulnerabilities |
-
-The suite rebuilds `safetypulse_test` from an empty schema through the real migrations and freezes
-the clock at 2026-12-15 18:00 UTC. Every test drives the public HTTP API through its own seeded
-demo workspace (real cookies, CSRF and transactions).
+The suite builds its database through the real migrations and freezes the clock at 2026-12-15 18:00 UTC. Most tests use the
+HTTP API through their own seeded workspace, with real cookies, CSRF and transactions.
 
 ### Coverage of the required test areas
 
@@ -34,12 +85,12 @@ demo workspace (real cookies, CSRF and transactions).
 | Reviewer assignment and independent approvals | author cannot review, final approver blocked until required reviewers approve, consulted can comment but not decide, unassigned user cannot decide |
 | Finalized minutes amendment history | author cannot review own minutes, finalize requires review, DB trigger on finalized minutes, amendment requires reason, v1 superseded / v2 finalized |
 | Linked actions and verification independence | decision → action, assignee cannot verify, named verifier only, reject needs reason, due-date change needs reason, manager-only cancel with reason |
-| Change approval and blocked closure | impact fields required before review, final approver independence, frozen version trigger, closure blockers (effectiveness, unverified action, unpublished document), documented exception, seeded CHG-004 blocked |
+| Change approval and blocked closure | impact fields required before review, final approver independence, frozen version trigger, closure blockers (effectiveness, unverified action, unpublished document), documented exception, seeded CHG-005 blocked |
 | Improvement unit consistency | unit mismatch, non-comparable window, overlap with baseline, measurement required before effectiveness review, completion blocked by open required action |
 | Notification and recurrence dedupe | reminders twice → 0 new, recurrence twice → 0 new, job failure recorded while other jobs continue, advisory lock prevents overlapping runs |
 | Session reset and expiry | inactivity expiry, sliding renewal up to the absolute limit, logout, reset replaces only own workspace (audited), confirmation required, session-creation rate limit, record quota |
 | Audit records | before/after snapshots on transitions, publication, export and reset events, manager audit search |
-| Formula injection, XLSX reopen/headers/filters/count reconciliation | `test_exports_reporting.py`: reopen with openpyxl, sheet order, frozen panes, autofilters, no formula cells, quote-prefixed dangerous text, Overview KPIs equal dashboard values, row counts equal API/DB counts, scoped and filtered exports, empty-period notes and N/A, CSV neutralization, export rate limit and audit |
+| Formula injection, XLSX reopen/headers/filters/count reconciliation | `test_exports_reporting.py`: reopen with openpyxl, sheet order, frozen panes, named tables, formulas only on the two check sheets, quote-prefixed dangerous text, Overview KPIs equal dashboard values, row counts equal API/DB counts, scoped and filtered exports, empty-period notes and N/A, CSV neutralization, export rate limit and audit |
 | Pagination and validation | page size bounds, disjoint pages with stable totals, consistent 422 error shape with field errors, length limits, JSON 404 for unknown routes |
 | Production configuration | placeholder or short secrets, http URL, insecure cookies, local DB password and `FIXED_NOW` are all rejected |
 
@@ -70,87 +121,39 @@ demo workspace (real cookies, CSRF and transactions).
 Measured with the test client by `test_performance_budget` (printed `PERF` line) and by a local
 uvicorn smoke run. These are local-machine numbers, not an SLA.
 
-## Frontend
+## Browser tests
 
-| Check | Command | Result |
-|---|---|---|
-| Lint | `npm run lint` (ESLint 10, typescript-eslint, react-hooks) | 0 problems |
-| Types | `npm run typecheck` | pass |
-| Unit tests | `npm test` (Vitest + Testing Library, jsdom) | **41 passed** in 10 files |
-| Production build | `npm run build` | pass; pages lazy-loaded, the charts chunk is about 131 kB gzipped |
-| Dependency audit | `npm audit --omit=dev --audit-level=high` | 0 vulnerabilities |
+Run against the production image: `E2E_BASE_URL=http://localhost:8010 npx playwright test`.
 
-Unit tests cover the API client (CSRF header, error parsing, version conflicts, network errors),
-capability-gated controls, status badges, Markdown sanitization (script, event handlers,
-`javascript:` links, iframes), line diff and the diff view, server field errors mapped onto form
-inputs, dashboard N/A rendering, date and timezone formatting, pagination and filter query strings,
-and the measurement comparability checks.
-
-## Browser journeys (Playwright, Chromium)
-
-Run against the **production Docker image** (`docker compose up --build`, http://127.0.0.1:8080)
-with the real API and PostgreSQL. No network mocks:
-`E2E_BASE_URL=http://127.0.0.1:8080 npx playwright test` → **13 passed** (1.3 min, retries
-disabled). The same suite also passed against the Vite dev server and `vite preview`.
-
-| Spec | What it proves |
+| Spec | What it covers |
 |---|---|
-| journey 1 | owner submits evidence for `OBL-016`; the owner has no accept control; the coordinator accepts; the dashboard *Outstanding obligations* KPI drops by one |
-| journey 2 | `PRC-003` revision → reviewer requests changes → edit and resubmit (round 2) → reviewer and manager approve → coordinator publishes → previous version superseded |
-| journey 3 | committee decision creates an action → assignee submits → independent verification; minutes reviewed and finalized |
-| journey 4 | change request through impact assessment, review, implementation, effectiveness and closure |
-| workbook / reports | `.xlsx` download is a valid workbook; CSV report download. Workbook contents, filters and reconciliation are verified in the backend suite |
-| permissions | viewer has no create/approve/export controls; reviewer and owner see only their commands; API returns 403; admin-only console |
-| session | two visitors get isolated workspaces; CSRF-less write rejected |
-| mobile / keyboard | navigation drawer at 390 px; skip link, focus order, Escape closes dialogs |
-| smoke | every main page, form and seeded record renders without console errors |
+| `journeys.spec.ts` | evidence, procedure revision, committee action and change request, each with the people who must be independent |
+| `case.spec.ts` | landing page to case in one click, guided steps, returned and verified attempts, queue, all seven downloads, automated accessibility checks |
+| `workbook.spec.ts` | a filtered workbook compared with the figures and registers on screen |
+| `permissions.spec.ts` | controls and API refusals for each role |
+| `session-and-a11y.spec.ts` | two isolated visitors, CSRF, phone drawer, skip link, focus, Escape |
+| `forms.spec.ts`, `smoke.spec.ts` | create forms, and every page without console errors |
 
-Defects found and fixed during e2e runs: starting a demo left the session-gate screen visible because
-of a query-cache reset; the search page misread the `{q, results}` response; the admin form used a
-wrong role value.
-
-Screenshots from the running Docker stack are in [docs/screenshots](screenshots/). Regenerate them
-with `npx playwright test --config e2e/screenshots.config.ts`.
-
-## Docker
-
-| Check | Result |
-|---|---|
-| `docker compose up --build -d` | builds the multi-stage image (node 24 → uv-locked Python 3.12 → slim runtime); `migrate` exits 0 and the schema is at `0002`; `api` healthy; `worker` running |
-| `GET /api/v1/health/ready` | `{"status":"ok","schema_version":"0002","last_scheduler_run":…}` (the worker had already run) |
-| SPA fallback | `GET /app/dashboard` → 200 `text/html` |
-| Non-root | `docker compose exec api id` → `uid=10001(app)` |
-| Worker | runs `python -m app.jobs loop`; each pass is recorded in `scheduled_runs` |
-
-## CI
-
-`.github/workflows/ci.yml` defines the backend, frontend, e2e, docker and dependency-audit jobs. Each
-command in it was run locally with the results above. The workflow itself has **not run on GitHub
-yet**, because the repository has not been pushed.
+A run can fill the limit of 200 active workspaces. Set `DEMO_MAX_ACTIVE_WORKSPACES` higher when running the suite repeatedly.
 
 ## Known limitations
 
-* Not deployed: public hosting requires the owner's approval, accounts and secrets.
-* Evidence is synthetic text, not file uploads. Notifications are in-app only.
-* The audit log is application-level history, not tamper-proof or certified.
-* A new demo session takes about 1–2 s because it seeds a full workspace.
-* Browser tests ran in Chromium only (not Firefox or WebKit). Create forms for improvements,
-  committees, meetings and admin users are covered by the render smoke test and the backend API
-  tests, not by a full browser create flow.
-* The persona selector truncates long role labels at narrow widths.
-* No testing with an actual screen reader. Accessibility rests on semantic markup, labels, keyboard
-  tests and visible focus.
+* Render and Neon were not tested. The hosted setup was simulated locally.
+* Office files were not opened in Microsoft 365.
+* Browser tests use Chromium only. No screen reader was used; accessibility rests on automated checks, markup and keyboard
+  tests.
+* Evidence is a text reference, not a file upload. Notifications stay in the app.
+* The audit log is application history. It is not tamper-proof or certified.
+* In the open case, the effectiveness result cannot be reached in one session, because the follow-up period lies ahead.
 
-## Hosted configuration (2026-12-22)
+## Hosted configuration
 
 The production image was run as one container with a 512 MB limit behind an HTTPS proxy, with an empty
 PostgreSQL database that required TLS, and with the settings in `render.yaml`.
 
 | Check | Result |
 |---|---|
-| Browser journeys against that container | 13 passed |
-| Backend integration tests | 102 passed |
-| Frontend unit tests | 41 passed |
+| Browser journeys against that container (first release) | 13 passed |
 | Peak memory during the browser journeys | 175 MB, no out-of-memory kills |
 | Start with the database not ready yet | waited, migrated, then served |
 | Restart with 15 existing workspaces | data kept; reminders and recurrence caught up for all 15 |
@@ -163,5 +166,15 @@ Response times with the CPU limited to 0.1, the size of a free instance (single 
 | Try the demo (creates and seeds a workspace) | 13.8 s |
 | Dashboard | 2.5 s |
 | Excel workbook | 4.6 s |
+
+The document exports were measured later with the same 512 MB limit and half a CPU. One visitor, then three at once, each
+downloaded all documents for both cases:
+
+| Measure | Result |
+|---|---|
+| Peak memory | 185 MB, no out-of-memory kills or restarts |
+| One document | 2.1 to 5.9 s |
+| Workbook | 3.7 to 5.7 s |
+| Temporary files left behind | none |
 
 This was a local simulation. Render and Neon themselves have not been tested yet.

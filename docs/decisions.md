@@ -77,3 +77,23 @@ labelled as fictional, and are not links to another system.
 ### D15. TypeScript 6.0
 The typescript-eslint release used for linting supports TypeScript < 6.1, so the frontend pins
 TypeScript 6.0.3 rather than the newest major version.
+
+### D16. One content model, several renderers
+Word, PDF and PowerPoint are written from the same structured content, and the workbook from the same metrics service. PDFs
+come from reportlab because an office suite would not fit in a 512 MB container. The PDFs embed Liberation Sans; Word and
+PowerPoint name Arial, which has the same widths.
+
+### D17. A case links records and stores no status
+Copying statuses into a case would let the story and the records drift apart. The case page reads them each time.
+
+### D18. Evidence is required to verify an action
+A reviewer cannot verify an action whose latest submission has no evidence reference. They return it with a reason. A verified
+action can be reopened, and the earlier attempt and decision stay on the record.
+
+### D19. Results wait for the follow-up period
+A change or improvement in a case cannot record its outcome before the follow-up period ends. The open case therefore stays
+pending, and the demo has no shortcut around it.
+
+### D20. Stored formula results only in the committed example
+Downloads carry formulas for a spreadsheet program to calculate. The committed workbook also stores results calculated by
+LibreOffice, so that simple viewers show them.

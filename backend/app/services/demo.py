@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import uuid
 from datetime import datetime, timedelta
 
@@ -19,6 +20,9 @@ from app.services.context import Ctx
 from app.services.records import audit, rate_limit
 
 DEFAULT_PERSONA = "morgan.hale"
+# Seeding is mostly Python work. Several at once in one process slow each other down far more than
+# taking turns does, so visitors who arrive together are served one after another.
+_seeding = threading.Lock()
 
 
 def _expiry(created: datetime, last_seen: datetime) -> datetime:
@@ -43,7 +47,8 @@ def create_demo_session(db: Session, client_ip: str) -> tuple[str, DemoSession]:
     )
     if (active or 0) >= settings.demo_max_active_workspaces:
         raise RateLimited("The demo is busy right now. Please try again in a few minutes.")
-    ws, _counts = create_seeded_workspace(db, timezone=settings.workspace_timezone, expires_at=_expiry(now, now))
+    with _seeding:
+        ws, _counts = create_seeded_workspace(db, timezone=settings.workspace_timezone, expires_at=_expiry(now, now))
     persona = db.scalar(select(User).where(User.workspace_id == ws.id, User.username == DEFAULT_PERSONA))
     assert persona is not None
     token = new_session_token()

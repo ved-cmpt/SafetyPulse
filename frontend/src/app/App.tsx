@@ -44,6 +44,8 @@ const NotificationsPage = lazy(() => import("../features/notifications/Notificat
 const AuditSearchPage = lazy(() => import("../features/admin/AuditSearchPage"));
 const AdminPage = lazy(() => import("../features/admin/AdminPage"));
 const GuidePage = lazy(() => import("../features/guide/GuidePage"));
+const CasePage = lazy(() => import("../features/cases/CasePage"));
+const QueuePage = lazy(() => import("../features/cases/QueuePage"));
 const SearchPage = lazy(() => import("../features/search/SearchPage"));
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -111,6 +113,9 @@ export const routes = [
       { path: "notifications", element: el(<NotificationsPage />) },
       { path: "audit", element: el(<AuditSearchPage />) },
       { path: "admin", element: el(<AdminPage />) },
+      { path: "case", element: el(<CasePage key="starting" kind="starting" />) },
+      { path: "case/completed", element: el(<CasePage key="completed" kind="completed" />) },
+      { path: "queue", element: el(<QueuePage />) },
       { path: "guide", element: el(<GuidePage />) },
       { path: "search", element: el(<SearchPage />) },
       { path: "*", element: <NotFoundPage /> },

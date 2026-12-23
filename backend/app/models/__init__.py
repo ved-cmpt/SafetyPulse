@@ -1,3 +1,10 @@
+from app.models.case import (
+    ActionSubmission,
+    Communication,
+    ExternalReference,
+    ImprovementCase,
+    RevisionFeedback,
+)
 from app.models.committees import (
     AgendaItem,
     Committee,
@@ -49,6 +56,7 @@ from app.models.work import (
 __all__ = [
     "Action",
     "ActionEvent",
+    "ActionSubmission",
     "AgendaItem",
     "AuditEvent",
     "ChangeAffectedDepartment",
@@ -60,13 +68,16 @@ __all__ = [
     "Committee",
     "CommitteeMember",
     "CommitteeProgram",
+    "Communication",
     "DemoSession",
     "Department",
     "DepartmentMembership",
     "Document",
     "DocumentRevision",
     "EvidenceSubmission",
+    "ExternalReference",
     "Improvement",
+    "ImprovementCase",
     "ImprovementMeasurement",
     "Meeting",
     "MeetingAttendee",
@@ -83,6 +94,7 @@ __all__ = [
     "ReviewComment",
     "ReviewDecision",
     "ReviewRequest",
+    "RevisionFeedback",
     "ScheduledRun",
     "User",
     "Workspace",

@@ -254,6 +254,12 @@ def decide(
         after=snapshot(review, REVIEW_FIELDS),
         note=comment or None,
     )
+    if decision == ReviewDecisionType.REQUEST_CHANGES and review.document_revision_id is not None:
+        from app.services.feedback import add_feedback
+
+        reviewed = ctx.db.get(DocumentRevision, review.document_revision_id)
+        assert reviewed is not None
+        add_feedback(ctx, reviewed, comment, review=review)
     if outcome:
         _apply_outcome(ctx, review, outcome)
     elif decision == ReviewDecisionType.APPROVE:

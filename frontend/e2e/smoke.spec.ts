@@ -27,7 +27,7 @@ const LIST_PAGES = [
   "/app/changes/new",
   "/app/improvements/new",
 ];
-const RECORDS = ["PRG-005", "OBL-016", "PRC-003", "CHK-001", "MTG-004", "MTG-001", "CHG-001", "CHG-004", "IMP-001", "COM-01"];
+const RECORDS = ["PRG-005", "OBL-016", "PRC-003", "CHK-001", "MTG-005", "MTG-002", "CHG-002", "CHG-005", "IMP-002", "COM-01"];
 
 test("every main page and seeded record renders without errors (manager)", async ({ page }) => {
   const errors: string[] = [];

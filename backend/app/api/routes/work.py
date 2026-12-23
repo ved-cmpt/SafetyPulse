@@ -38,6 +38,7 @@ from app.schemas.work import (
     ActionDetail,
     ActionEventOut,
     ActionOut,
+    ActionSubmissionOut,
     ActionTransition,
     ActionUpdate,
     AffectedDocOut,
@@ -148,7 +149,11 @@ def _action_detail(ctx, action: Action) -> ActionDetail:
     events = ctx.db.scalars(
         select(ActionEvent).where(ActionEvent.action_id == action.id).order_by(ActionEvent.created_at, ActionEvent.seq)
     ).all()
-    return ActionDetail(**base.model_dump(), events=[ActionEventOut.model_validate(e) for e in events])
+    return ActionDetail(
+        **base.model_dump(),
+        events=[ActionEventOut.model_validate(e) for e in events],
+        submissions=[ActionSubmissionOut.model_validate(s) for s in action.submissions],
+    )
 
 
 @router.post("/actions", response_model=ActionDetail, status_code=status.HTTP_201_CREATED)
@@ -233,6 +238,7 @@ def _change_detail(ctx, change: ChangeRequest) -> ChangeDetail:
         **base.model_dump(),
         versions=[change_version_out(ctx, v) for v in versions],
         actions=S.action_briefs(acts),
+        related_action=S.related_action(ctx, change),
         reviews=[
             ReviewBrief(
                 id=r.id,

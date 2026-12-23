@@ -1,3 +1,4 @@
+import { SIMULATION_LABEL } from "../../components/Logo";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, Printer } from "lucide-react";
 import { fmtDate, fmtDateTime, label } from "../../lib/format";
@@ -26,8 +27,8 @@ export default function MeetingPrintPage() {
           Print
         </Button>
       </div>
-      <main id="main" className="print-page mx-auto max-w-3xl border border-slate-300 bg-white p-10 shadow-sm">
-        <p className="text-xs uppercase tracking-wider text-slate-600">{me.workspace.name} · fictional demo record</p>
+      <main id="main" className="print-page mx-auto max-w-3xl border border-slate-300 bg-white p-10">
+        <p className="text-xs text-slate-600">{me.workspace.name} · fictional demo record</p>
         <h1 className="mt-1 text-2xl font-bold">{m.committee.name}</h1>
         <p className="text-lg">{m.title}</p>
         <p className="mt-1 text-sm text-slate-700">
@@ -58,6 +59,7 @@ export default function MeetingPrintPage() {
         <h2 className="mt-6 border-b border-slate-300 text-base font-semibold">Minutes</h2>
         <div className="mt-2">{minutes ? <Markdown source={minutes.body_markdown} /> : <p className="text-sm">No minutes recorded.</p>}</div>
         <h2 className="mt-6 border-b border-slate-300 text-base font-semibold">Decisions and follow-up actions</h2>
+        <p className="mt-1 text-xs text-slate-600">Status on the day of printing. This table is not part of the minutes.</p>
         <table className="mt-2 w-full text-left text-xs">
           <thead>
             <tr className="border-b border-slate-300">
@@ -83,6 +85,7 @@ export default function MeetingPrintPage() {
           </tbody>
         </table>
         <footer className="mt-8 border-t border-slate-300 pt-2 text-[11px] text-slate-600">
+          <p>{SIMULATION_LABEL}</p>
           Printed {fmtDateTime(new Date().toISOString())} · fictional demo data · attendance shows marked statuses only and does not record actual employee attendance.
         </footer>
       </main>

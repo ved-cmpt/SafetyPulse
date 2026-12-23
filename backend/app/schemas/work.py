@@ -19,6 +19,7 @@ from app.models.enums import (
     MeetingStatus,
     MinutesStatus,
     Priority,
+    SubmissionDecision,
 )
 from app.schemas.common import (
     ORM,
@@ -261,6 +262,7 @@ class ActionUpdate(BaseModel):
 
 class ActionTransition(TransitionBase):
     completion_summary: LongText | None = None
+    evidence_reference: str | None = Field(default=None, max_length=300)
 
 
 class ActionEventOut(ORM):
@@ -280,6 +282,19 @@ class SourceRef(BaseModel):
     code: str
     label: str
     link: str
+
+
+class ActionSubmissionOut(ORM):
+    id: uuid.UUID
+    attempt: int
+    summary: str
+    evidence_reference: str | None
+    submitted_by: UserRef
+    submitted_at: datetime
+    decision: SubmissionDecision | None
+    reviewer: UserRef | None
+    reviewed_at: datetime | None
+    decision_reason: str | None
 
 
 class ActionOut(ORM):
@@ -304,6 +319,7 @@ class ActionOut(ORM):
     submitted_at: datetime | None
     verified_at: datetime | None
     cancel_reason: str | None
+    reopened_count: int
     version: int
     created_at: datetime
     is_overdue: bool = False
@@ -312,6 +328,7 @@ class ActionOut(ORM):
 
 class ActionDetail(ActionOut):
     events: list[ActionEventOut] = []
+    submissions: list[ActionSubmissionOut] = []
 
 
 # ---- change management ---------------------------------------------------------------------
@@ -443,6 +460,9 @@ class ChangeOut(ORM):
     closure_exception_rationale: str | None
     closed_at: datetime | None
     external_reference: str | None
+    affected_teams: list[str]
+    follow_up_start: date | None
+    follow_up_end: date | None
     version: int
     created_at: datetime
     current_version_number: int = 0
@@ -453,6 +473,7 @@ class ChangeDetail(ChangeOut):
     actions: list[ActionBrief] = []
     reviews: list[ReviewBrief] = []
     closure: ClosureCheck | None = None
+    related_action: ActionBrief | None = None
 
 
 class ReviewBrief(BaseModel):
@@ -510,12 +531,25 @@ class ImprovementTransition(TransitionBase):
     lessons_learned: LongText | None = None
 
 
+class CalculatedMeasurementIn(BaseModel):
+    """The server calculates the value; the client only chooses a period that has ended."""
+
+    expected_version: int | None = None
+    period_start: date
+    period_end: date
+    evidence: LongText = ""
+    assessment: LongText = ""
+
+
 class MeasurementOut(ORM):
     id: uuid.UUID
     value: Decimal
     unit: str
     period_start: date
     period_end: date
+    numerator: int | None
+    denominator: int | None
+    source: str
     evidence: str
     assessment: str
     recorded_by: UserRef
@@ -544,6 +578,10 @@ class ImprovementOut(ORM):
     status: ImprovementStatus
     lessons_learned: str
     revise_reason: str | None
+    metric_key: str | None
+    baseline_numerator: int | None
+    baseline_denominator: int | None
+    baseline_source: str
     external_reference: str | None
     approved_at: datetime | None
     completed_at: datetime | None

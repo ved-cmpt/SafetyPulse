@@ -216,7 +216,7 @@ MINUTES_TEMPLATE_V2 = body(
             ],
         )
     ],
-    "Rev 2 standardizes decision and action references (change CHG-005).",
+    "Rev 2 standardizes decision and action references (change CHG-006).",
 )
 ENV_POLICY_V1 = body(
     "Environmental Stewardship Policy",

@@ -113,7 +113,7 @@ export default function ProgramDetailPage() {
       />
       <TabPanel id={tab}>
         {tab === "overview" ? (
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid items-start gap-4 lg:grid-cols-3">
             <div className="space-y-4 lg:col-span-2">
               <Card title="Program details">
                 <DefinitionList
@@ -269,7 +269,7 @@ function ProgramPerformance({ programId }: { programId: string }) {
         </Link>{" "}
         for the full set.
       </p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{(ms.length ? ms : q.data.metrics).map((m) => <MetricCard key={m.key} m={m} />)}</div>
+      <div className="divide-y divide-slate-200 rounded border border-rule">{(ms.length ? ms : q.data.metrics).map((m) => <MetricCard key={m.key} m={m} />)}</div>
     </div>
   );
 }

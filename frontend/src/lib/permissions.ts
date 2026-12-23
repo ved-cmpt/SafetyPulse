@@ -106,6 +106,8 @@ export function actionTransitions(v: Viewer | null, a: ActionOut): TransitionSpe
   }
   if (!["verified", "canceled"].includes(a.status) && can(v, "actions.cancel") && !assignee)
     out.push({ transition: "cancel", label: "Cancel action", reason: "required", tone: "danger" });
+  if (a.status === "verified" && can(v, "actions.verify") && !assignee)
+    out.push({ transition: "reopen", label: "Reopen", reason: "required", help: "Use this when the evidence proves wrong. The earlier submission and its verification stay in the history." });
   return out;
 }
 

@@ -185,6 +185,8 @@ jobs:
         run: |
           cd backend
           uv export --frozen --no-dev --no-hashes --format requirements-txt > /tmp/requirements.txt
-          uvx pip-audit --strict -r /tmp/requirements.txt
+          # CVE-2026-137940 (Pillow ImageMath) has no fixed release. The module is never loaded and no images are
+          # accepted; test_exports_never_load_image_math checks this. Remove the exception once a fix is out.
+          uvx pip-audit --strict --ignore-vuln CVE-2026-137940 -r /tmp/requirements.txt
       - name: npm (production dependencies)
         run: cd frontend && npm audit --omit=dev --audit-level=high

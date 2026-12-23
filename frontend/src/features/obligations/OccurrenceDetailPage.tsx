@@ -60,7 +60,7 @@ export default function OccurrenceDetailPage() {
           />
         }
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <Card title="Occurrence">
             <DefinitionList
@@ -74,7 +74,7 @@ export default function OccurrenceDetailPage() {
               ]}
             />
             <div className="mt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Required evidence</p>
+              <p className="text-xs font-medium text-slate-500">Required evidence</p>
               <p className="mt-0.5 whitespace-pre-line text-sm">{o.obligation.required_evidence || "—"}</p>
             </div>
             {o.closed_reason ? (
@@ -109,7 +109,7 @@ export default function OccurrenceDetailPage() {
                         Submitted by {ev.submitted_by.display_name} on {fmtDateTime(ev.submitted_at)}
                         {ev.decided_by ? ` · ${label(ev.decision)} by ${ev.decided_by.display_name} on ${fmtDateTime(ev.decided_at)}` : ""}
                       </p>
-                      {ev.decision_reason ? <p className="mt-1 text-xs italic text-slate-700">“{ev.decision_reason}”</p> : null}
+                      {ev.decision_reason ? <p className="mt-1 text-xs text-slate-700">{ev.decision_reason}</p> : null}
                     </li>
                   ))}
               </ol>

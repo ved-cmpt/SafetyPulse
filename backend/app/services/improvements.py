@@ -7,12 +7,19 @@ Before/after values are documented observations; the UI states that they do not 
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 
 from app.core.errors import Conflict, Forbidden, ValidationFailed, invalid_transition
 from app.models import Improvement, ImprovementMeasurement
 from app.models.enums import ImprovementStatus, Role
-from app.schemas.work import ImprovementCreate, ImprovementTransition, ImprovementUpdate, MeasurementIn
-from app.services import access, actions
+from app.schemas.work import (
+    CalculatedMeasurementIn,
+    ImprovementCreate,
+    ImprovementTransition,
+    ImprovementUpdate,
+    MeasurementIn,
+)
+from app.services import access, actions, metrics
 from app.services.context import Ctx, bump, check_version, consume_record_quota, get_or_404
 from app.services.records import audit, next_code, notify, snapshot
 from app.services.refs import department_ref, program_ref, require_text, user_ref
@@ -104,6 +111,39 @@ def update_improvement(ctx: Ctx, improvement_id: uuid.UUID, data: ImprovementUpd
 def add_measurement(ctx: Ctx, improvement_id: uuid.UUID, data: MeasurementIn) -> ImprovementMeasurement:
     imp = get_improvement(ctx, improvement_id, lock=True)
     check_version(imp, data.expected_version)
+    if imp.metric_key is not None:
+        raise Conflict(
+            "This measure is calculated from saved records. Choose a period and let the system calculate it.",
+            code="calculated_metric",
+        )
+    if normalize_unit(data.unit) != normalize_unit(imp.unit):
+        raise ValidationFailed(
+            f"Result unit must match the baseline unit ({imp.unit}) so values are comparable",
+            field_errors={"unit": f"Must be '{imp.unit}'"},
+        )
+    return _record(ctx, imp, data)
+
+
+def add_calculated_measurement(
+    ctx: Ctx, improvement_id: uuid.UUID, data: CalculatedMeasurementIn
+) -> ImprovementMeasurement:
+    """Snapshot of a shared metric for one ended period. The client never supplies the value."""
+    imp = get_improvement(ctx, improvement_id, lock=True)
+    check_version(imp, data.expected_version)
+    if imp.metric_key != metrics.COMPLETENESS_KEY:
+        raise Conflict("This initiative records its results by hand.", code="invalid_transition")
+    result = metrics.documentation_completeness(
+        ctx, metrics.Filters(program_id=imp.program_id, period_from=data.period_start, period_to=data.period_end)
+    )
+    return _record(ctx, imp, data, result)
+
+
+def _record(
+    ctx: Ctx,
+    imp: Improvement,
+    data: MeasurementIn | CalculatedMeasurementIn,
+    calculated: metrics.Completeness | None = None,
+) -> ImprovementMeasurement:
     if imp.status not in (
         ImprovementStatus.IMPLEMENTING,
         ImprovementStatus.EFFECTIVENESS_REVIEW,
@@ -115,13 +155,13 @@ def add_measurement(ctx: Ctx, improvement_id: uuid.UUID, data: MeasurementIn) ->
         )
     if not (ctx.user.id == imp.owner_id or ctx.role in (Role.HSE_COORDINATOR, Role.HSE_MANAGER)):
         raise Forbidden("Only the owner or HSE coordination can record results.")
-    if normalize_unit(data.unit) != normalize_unit(imp.unit):
-        raise ValidationFailed(
-            f"Result unit must match the baseline unit ({imp.unit}) so values are comparable",
-            field_errors={"unit": f"Must be '{imp.unit}'"},
-        )
     if data.period_end < data.period_start:
         raise ValidationFailed("Period end must be on or after its start", field_errors={"period_end": "Invalid"})
+    if calculated is not None and data.period_end >= ctx.today():
+        raise ValidationFailed(
+            "The result period has not ended yet, so there is nothing to compare",
+            field_errors={"period_end": "Choose a period that has ended"},
+        )
     baseline_days = (imp.baseline_period_end - imp.baseline_period_start).days + 1
     result_days = (data.period_end - data.period_start).days + 1
     if abs(result_days - baseline_days) > baseline_days * WINDOW_TOLERANCE:
@@ -135,14 +175,27 @@ def add_measurement(ctx: Ctx, improvement_id: uuid.UUID, data: MeasurementIn) ->
             "Result period must start after the baseline period ends",
             field_errors={"period_start": "Overlaps the baseline"},
         )
+    if calculated is not None:
+        if calculated.value is None:
+            raise ValidationFailed(
+                "No completion submissions were reviewed in that period, so no rate can be calculated",
+                field_errors={"period_start": "No reviewed submissions"},
+            )
+        value = Decimal(str(calculated.value))
+    else:
+        assert isinstance(data, MeasurementIn)
+        value = data.value
     consume_record_quota(ctx)
     m = ImprovementMeasurement(
         workspace_id=ctx.ws_id,
         improvement_id=imp.id,
-        value=data.value,
+        value=value,
         unit=imp.unit,
         period_start=data.period_start,
         period_end=data.period_end,
+        numerator=calculated.numerator if calculated else None,
+        denominator=calculated.denominator if calculated else None,
+        source=calculated.source if calculated else "",
         evidence=data.evidence,
         assessment=data.assessment,
         recorded_by_id=ctx.user.id,
@@ -155,7 +208,7 @@ def add_measurement(ctx: Ctx, improvement_id: uuid.UUID, data: MeasurementIn) ->
         "measurement_recorded",
         "improvement",
         imp,
-        after={"value": str(data.value), "unit": imp.unit, "period_end": data.period_end.isoformat()},
+        after={"value": str(value), "unit": imp.unit, "period_end": data.period_end.isoformat()},
     )
     return m
 

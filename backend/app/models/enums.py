@@ -252,3 +252,25 @@ class JobStatus(StrEnum):
     RUNNING = "running"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
+
+
+class SubmissionDecision(StrEnum):
+    VERIFIED = "verified"
+    RETURNED = "returned"
+
+
+class FeedbackDisposition(StrEnum):
+    OPEN = "open"
+    ACCEPTED = "accepted"
+    ACCEPTED_IN_PART = "accepted_in_part"
+    DECLINED = "declined"
+
+
+class CommunicationAudience(StrEnum):
+    SUPERVISORS = "supervisors"
+    WORKERS = "workers"
+
+
+class CaseKind(StrEnum):
+    STARTING = "starting"
+    COMPLETED = "completed"

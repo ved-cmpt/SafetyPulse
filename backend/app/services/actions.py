@@ -1,5 +1,6 @@
 """Unified action tracking: open -> in_progress -> submitted -> verified (or rejected -> in_progress);
-canceled only by an HSE manager with a reason. Verification is always independent."""
+canceled only by an HSE manager with a reason. Verification is always independent and needs an evidence
+reference. Each submission keeps its own record, so a return or a reopening never erases an earlier attempt."""
 
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ from app.core.errors import Conflict, Forbidden, ValidationFailed, invalid_trans
 from app.models import (
     Action,
     ActionEvent,
+    ActionSubmission,
     ChangeRequest,
     Document,
     DocumentRevision,
@@ -34,6 +36,7 @@ from app.models.enums import (
     OccurrenceStatus,
     Priority,
     Role,
+    SubmissionDecision,
 )
 from app.schemas.work import ActionCreate, ActionTransition, ActionUpdate, SourceRef
 from app.services import access
@@ -277,6 +280,16 @@ def transition_action(ctx: Ctx, action_id: uuid.UUID, data: ActionTransition) ->
         if ctx.user.id != action.assignee_id:
             raise Forbidden("Only the assignee can submit this action for verification.")
         action.completion_summary = require_text(data.completion_summary, "completion_summary", "Completion summary")
+        attempt = ActionSubmission(
+            workspace_id=ctx.ws_id,
+            action_id=action.id,
+            attempt=len(action.submissions) + 1,
+            summary=action.completion_summary,
+            evidence_reference=(data.evidence_reference or "").strip() or None,
+            submitted_by_id=ctx.user.id,
+            submitted_at=now,
+        )
+        ctx.db.add(attempt)
         action.status = ActionStatus.SUBMITTED
         action.submitted_at = now
         action.submitted_by_id = ctx.user.id
@@ -308,7 +321,20 @@ def transition_action(ctx: Ctx, action_id: uuid.UUID, data: ActionTransition) ->
         if action.verifier_id and ctx.user.id != action.verifier_id and ctx.role != Role.HSE_MANAGER:
             raise Forbidden("This action has a named verifier; only they (or an HSE manager) can decide.")
         access.require_independent(ctx.user.id, action.assignee_id, action.submitted_by_id, what="verify")
+        submission = action.submissions[-1] if action.submissions else None
+        if submission is None or submission.decision is not None:
+            raise Conflict("This action has no submission waiting for review.", code="invalid_transition")
+        if t == "verify" and not submission.evidence_reference:
+            raise Conflict(
+                "The submission has no evidence reference, so it cannot be verified. Return it with a reason.",
+                code="evidence_missing",
+            )
+        if t == "reject":
+            require_text(data.reason, "reason", "Rejection reason")
+        submission.reviewer_id = ctx.user.id
+        submission.reviewed_at = now
         if t == "verify":
+            submission.decision = SubmissionDecision.VERIFIED
             action.status = ActionStatus.VERIFIED
             action.verified_at = now
             action.verified_by_id = ctx.user.id
@@ -316,6 +342,8 @@ def transition_action(ctx: Ctx, action_id: uuid.UUID, data: ActionTransition) ->
             event = "approval_granted"
         else:
             reason = require_text(data.reason, "reason", "Rejection reason")
+            submission.decision = SubmissionDecision.RETURNED
+            submission.decision_reason = reason
             action.status = ActionStatus.IN_PROGRESS
             title = f"Action {action.code} returned: {reason[:80]}"
             event = "changes_requested"
@@ -325,6 +353,37 @@ def transition_action(ctx: Ctx, action_id: uuid.UUID, data: ActionTransition) ->
             {action.assignee_id},
             event_type=event,
             title=title,
+            resource_type="action",
+            resource_id=action.id,
+            link=link,
+            exclude=ctx.user.id,
+        )
+    elif t == "reopen":
+        if action.status != ActionStatus.VERIFIED:
+            raise invalid_transition(action.status, t)
+        access.require(ctx, "actions.verify")
+        access.require_independent(ctx.user.id, action.assignee_id, what="reopen")
+        require_text(data.reason, "reason", "Reason for reopening")
+        change = ctx.db.get(ChangeRequest, action.change_request_id) if action.change_request_id else None
+        improvement = ctx.db.get(Improvement, action.improvement_id) if action.improvement_id else None
+        if (change and change.status == ChangeStatus.CLOSED) or (
+            improvement and improvement.status == ImprovementStatus.COMPLETED
+        ):
+            raise Conflict(
+                "The record this action belongs to is closed. Raise a follow-up action instead.",
+                code="origin_closed",
+            )
+        # The earlier submission and its verification stay in the submission history.
+        action.status = ActionStatus.IN_PROGRESS
+        action.reopened_count += 1
+        action.verified_at = None
+        action.verified_by_id = None
+        notify(
+            ctx.db,
+            ctx.ws_id,
+            {action.assignee_id},
+            event_type="changes_requested",
+            title=f"Action {action.code} reopened: {(data.reason or '')[:80]}",
             resource_type="action",
             resource_id=action.id,
             link=link,
@@ -360,6 +419,7 @@ def transition_action(ctx: Ctx, action_id: uuid.UUID, data: ActionTransition) ->
         note=data.reason,
     )
     ctx.db.flush()
+    ctx.db.refresh(action, ["submissions"])
     return action
 
 

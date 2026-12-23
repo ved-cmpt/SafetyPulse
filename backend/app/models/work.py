@@ -25,6 +25,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, WorkspaceOwned, ws_args
+from app.models.case import ActionSubmission
 from app.models.enums import (
     ActionCategory,
     ActionSource,
@@ -91,8 +92,15 @@ class Action(WorkspaceOwned, Base):
     verified_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     cancel_reason: Mapped[str | None] = mapped_column(Text)
     canceled_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    reopened_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     version: Mapped[int] = mapped_column(Integer, default=1)
 
+    submissions: Mapped[list[ActionSubmission]] = relationship(
+        primaryjoin="Action.id == foreign(ActionSubmission.action_id)",
+        order_by="ActionSubmission.attempt",
+        viewonly=True,
+        lazy="selectin",
+    )
     assignee: Mapped[User] = relationship(
         primaryjoin="foreign(Action.assignee_id) == User.id", viewonly=True, lazy="selectin"
     )
@@ -188,6 +196,12 @@ class ChangeRequest(WorkspaceOwned, Base):
     closed_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     external_reference: Mapped[str | None] = mapped_column(String(120))
+    # Context only: an action keeps its single origin.
+    related_action_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    affected_teams: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
+    # When set, no outcome can be recorded until the follow-up period is over.
+    follow_up_start: Mapped[date | None] = mapped_column(Date)
+    follow_up_end: Mapped[date | None] = mapped_column(Date)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     proposer: Mapped[User] = relationship(
@@ -218,7 +232,7 @@ class ChangeRequest(WorkspaceOwned, Base):
             "effectiveness_reviewed_by_id": "users",
             "closed_by_id": "users",
         },
-        alter_fks={"approved_version_id": "change_versions"},
+        alter_fks={"approved_version_id": "change_versions", "related_action_id": "actions"},
     )
 
 
@@ -338,6 +352,11 @@ class Improvement(WorkspaceOwned, Base):
     completed_by_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    # Set when results are calculated by the metrics service instead of typed in.
+    metric_key: Mapped[str | None] = mapped_column(String(60))
+    baseline_numerator: Mapped[int | None] = mapped_column(Integer)
+    baseline_denominator: Mapped[int | None] = mapped_column(Integer)
+    baseline_source: Mapped[str] = mapped_column(Text, default="", server_default="")
     version: Mapped[int] = mapped_column(Integer, default=1)
 
     owner: Mapped[User] = relationship(
@@ -382,6 +401,9 @@ class ImprovementMeasurement(WorkspaceOwned, Base):
     unit: Mapped[str] = mapped_column(String(40))
     period_start: Mapped[date] = mapped_column(Date)
     period_end: Mapped[date] = mapped_column(Date)
+    numerator: Mapped[int | None] = mapped_column(Integer)
+    denominator: Mapped[int | None] = mapped_column(Integer)
+    source: Mapped[str] = mapped_column(Text, default="", server_default="")
     evidence: Mapped[str] = mapped_column(Text, default="")
     assessment: Mapped[str] = mapped_column(Text, default="")
     recorded_by_id: Mapped[uuid.UUID] = mapped_column(Uuid)

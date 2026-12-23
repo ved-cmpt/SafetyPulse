@@ -5,11 +5,13 @@ import { api } from "../../lib/api";
 import { addDays, fmtDate, fmtDateTime, label } from "../../lib/format";
 import { enumOptions, useApi } from "../../lib/hooks";
 import { can, changeTransitions } from "../../lib/permissions";
-import type { ChangeDetail } from "../../lib/types";
+import type { ChangeDetail, ReviewOut } from "../../lib/types";
 import { useMe, useSession } from "../../app/session";
-import { AuditTimeline, MultiUserPicker, UserSelect } from "../../components/domain";
+import { ApprovalTrail, AuditTimeline, MultiUserPicker, signoff, trail, UserSelect } from "../../components/domain";
 import { TransitionBar } from "../../components/TransitionBar";
 import { Button, ButtonLink, Card, Checkbox, DataTable, DefinitionList, ErrorState, LoadingBlock, Notice, PageHeader, RecordLink, Select, StatusBadge, TabPanel, Tabs, TextArea, TextInput } from "../../components/ui";
+import { Downloads } from "../../components/Downloads";
+import { Communications } from "./Communications";
 import { ChangePipeline } from "./ChangesPage";
 import { ChangeVersionView } from "./ChangeVersionView";
 
@@ -22,7 +24,22 @@ interface ImplAction {
   is_required: boolean;
 }
 
-type Tab = "proposal" | "versions" | "reviews" | "actions" | "closure";
+type Tab = "proposal" | "versions" | "reviews" | "actions" | "communications" | "closure";
+
+function ChangeTrail({ c }: { c: ChangeDetail }) {
+  const version = c.versions?.[0];
+  const latest = (c.reviews ?? []).filter((r) => r.version_number === version?.version_number).sort((a, b) => b.round_number - a.round_number)[0];
+  const round = useApi<ReviewOut>(latest ? `/reviews/${latest.id}` : null).data;
+  const steps = [
+    { label: "Submitted", who: version?.frozen_at ? c.proposer.display_name : null, at: version?.frozen_at },
+    { label: "Reviewed", ...signoff(round, "reviewers") },
+    { label: "Approved", ...signoff(round, "final") },
+    { label: "Implementation", who: c.implementation_started_at ? c.owner.display_name : null, at: c.implementation_started_at },
+    { label: "Effectiveness", who: c.effectiveness_outcome ? label(c.effectiveness_outcome) : null, at: c.effectiveness_reviewed_at },
+    { label: "Closed", at: c.closed_at },
+  ];
+  return <ApprovalTrail title={`Approval trail for proposal version ${version?.version_number ?? 1}`} steps={trail(steps, !["closed", "rejected", "withdrawn"].includes(c.status))} />;
+}
 
 export default function ChangeDetailPage() {
   const { id = "" } = useParams();
@@ -91,6 +108,7 @@ export default function ChangeDetailPage() {
           </div>
         );
       case "begin_effectiveness_review":
+        if (c.follow_up_end) return <p className="text-sm text-slate-700">The follow-up period runs from {fmtDate(c.follow_up_start)} to {fmtDate(c.follow_up_end)}. The outcome can be recorded after it ends.</p>;
         return <TextInput label="Effectiveness review due" type="date" value={effDue} onChange={(e) => setEffDue(e.target.value)} />;
       case "record_effectiveness":
         return (
@@ -129,7 +147,7 @@ export default function ChangeDetailPage() {
         return { actions: filled };
       }
       case "begin_effectiveness_review":
-        return { effectiveness_due_date: effDue };
+        return c.follow_up_end ? null : { effectiveness_due_date: effDue };
       case "record_effectiveness":
         if (effResult.trim().length < 3) return "Describe the effectiveness result.";
         if (!effOutcome) return "Choose an outcome.";
@@ -176,6 +194,7 @@ export default function ChangeDetailPage() {
           </Notice>
         </div>
       ) : null}
+      <ChangeTrail c={c} />
       <Tabs<Tab>
         label="Change sections"
         value={tab}
@@ -185,17 +204,18 @@ export default function ChangeDetailPage() {
           { id: "versions", label: "Versions", count: c.versions?.length },
           { id: "reviews", label: "Reviews", count: c.reviews?.length },
           { id: "actions", label: "Actions", count: c.actions?.length },
+          { id: "communications", label: "Communications" },
           { id: "closure", label: "Closure checklist" },
         ]}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">
           <TabPanel id={tab}>
             {tab === "proposal" ? <Card>{current ? <ChangeVersionView v={current} /> : <p className="text-sm">No proposal content.</p>}</Card> : null}
             {tab === "versions" ? (
               <div className="space-y-3">
                 {(c.versions ?? []).map((v) => (
-                  <details key={v.id} className="rounded-lg border border-slate-200 bg-white p-4" open={v.id === current?.id}>
+                  <details key={v.id} className="rounded border border-rule bg-white p-4" open={v.id === current?.id}>
                     <summary className="cursor-pointer text-sm font-medium">
                       Version {v.version_number} · created {fmtDateTime(v.created_at)} {v.id === c.approved_version_id ? "· ✓ approved version" : ""}
                     </summary>
@@ -248,6 +268,7 @@ export default function ChangeDetailPage() {
                 ) : null}
               </div>
             ) : null}
+            {tab === "communications" ? <Communications changeId={c.id} canEdit={!c.closed_at && (party || ["hse_coordinator", "hse_manager"].includes(viewer?.role ?? ""))} /> : null}
             {tab === "closure" ? <Card title="Closure readiness">{c.closure ? <ClosureList c={c} /> : <p className="text-sm text-slate-600">The closure checklist applies once implementation has started.</p>}</Card> : null}
           </TabPanel>
         </div>
@@ -262,6 +283,9 @@ export default function ChangeDetailPage() {
                 ["Target date", fmtDate(c.target_date)],
                 ["Approved", fmtDateTime(c.approved_at)],
                 ["Implementation started", fmtDateTime(c.implementation_started_at)],
+                ["Teams affected", c.affected_teams?.length ? c.affected_teams.join(", ") : (current?.affected_departments ?? []).map((d) => d.name).join(", ") || "—"],
+                ["Related action (context only)", c.related_action ? <RecordLink to={`/app/actions/${c.related_action.id}`} code={c.related_action.code} title={c.related_action.title} /> : "—"],
+                ...(c.follow_up_start ? [["Follow-up period", `${fmtDate(c.follow_up_start)} to ${fmtDate(c.follow_up_end)}`] as [string, string]] : []),
                 ["Effectiveness review due", fmtDate(c.effectiveness_due_date)],
                 ["Effectiveness outcome", c.effectiveness_outcome ? label(c.effectiveness_outcome) : "—"],
                 ["Effectiveness result", c.effectiveness_result ?? "—"],
@@ -271,6 +295,7 @@ export default function ChangeDetailPage() {
             />
             <p className="mt-3 text-xs text-slate-500">Decisions are recorded by synthetic personas. SafetyPulse makes no automatic claim that a change is safe or suitable.</p>
           </Card>
+          <Downloads title="Committee briefing" files={[{ name: "Four slides", path: `/changes/${c.id}/briefing`, formats: [["pptx", "PowerPoint"], ["pdf", "PDF"]] }]} />
           <AuditTimeline type="change_request" id={c.id} />
         </div>
       </div>
@@ -291,7 +316,7 @@ function ClosureList({ c }: { c: ChangeDetail }) {
       <ul className="space-y-1 text-sm">
         {items.map(([ok, text]) => (
           <li key={text} className="flex items-center gap-2">
-            {ok ? <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden /> : <Circle className="h-4 w-4 text-slate-400" aria-hidden />}
+            {ok ? <CheckCircle2 className="h-4 w-4 text-teal-700" aria-hidden /> : <Circle className="h-4 w-4 text-slate-400" aria-hidden />}
             <span>
               <span className="sr-only">{ok ? "Done: " : "Not done: "}</span>
               {text}
@@ -313,7 +338,7 @@ function ClosureList({ c }: { c: ChangeDetail }) {
           </Notice>
         </div>
       ) : (
-        <p className="mt-2 text-sm font-medium text-emerald-800">All closure conditions are met.</p>
+        <p className="mt-2 text-sm font-medium text-teal-800">All closure conditions are met.</p>
       )}
     </div>
   );

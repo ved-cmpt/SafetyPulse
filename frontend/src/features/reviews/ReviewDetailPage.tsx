@@ -60,7 +60,7 @@ export default function ReviewDetailPage() {
           </Notice>
         </div>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {r.message ? (
             <Card title="Request message">
@@ -187,7 +187,7 @@ function RevisionDiff({ oldText, newText, fromLabel, toLabel }: { oldText: strin
   return (
     <>
       <p className="mb-2 text-sm text-slate-700">
-        Proposed ({toLabel}) compared with the published version ({fromLabel}): <span className="text-emerald-800">+{s.added}</span> / <span className="text-red-800">−{s.removed}</span> lines.
+        Proposed ({toLabel}) compared with the published version ({fromLabel}): <span className="text-teal-800">+{s.added}</span> / <span className="text-red-800">−{s.removed}</span> lines.
       </p>
       <DiffView lines={lines} fromLabel={fromLabel} toLabel={toLabel} />
     </>
