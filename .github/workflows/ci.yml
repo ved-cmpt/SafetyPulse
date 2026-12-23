@@ -1,0 +1,190 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # test-only values; no production credentials are used anywhere in CI
+  POSTGRES_PASSWORD: ci_only_password
+  SESSION_SECRET: ci-only-session-secret-value-not-for-production
+
+jobs:
+  backend:
+    name: Backend (lint, types, migrations, seed, tests)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: safetypulse
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: safetypulse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U safetypulse -d safetypulse"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: postgresql+psycopg://safetypulse:ci_only_password@localhost:5432/safetypulse
+      TEST_DATABASE_URL: postgresql+psycopg://safetypulse:ci_only_password@localhost:5432/safetypulse_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+      - name: Install locked dependencies
+        run: uv sync --frozen
+      - name: Ruff lint
+        run: uv run ruff check app tests alembic
+      - name: Ruff format check
+        run: uv run ruff format --check app tests alembic
+      - name: mypy
+        run: uv run mypy app
+      - name: Create test database
+        run: PGPASSWORD=ci_only_password psql -h localhost -U safetypulse -d safetypulse -c "CREATE DATABASE safetypulse_test"
+      - name: Migrate empty database, check models match migrations
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+      - name: Deterministic seed (dry run, rolled back)
+        run: FIXED_NOW=2026-12-15T18:00:00Z uv run python -m app.seed --check
+      - name: Integration tests (PostgreSQL)
+        run: uv run pytest --cov=app --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-coverage
+          path: backend/coverage.xml
+
+  frontend:
+    name: Frontend (lint, types, unit tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+  e2e:
+    name: Browser journeys (Playwright, real API + PostgreSQL)
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: safetypulse
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: safetypulse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U safetypulse -d safetypulse"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://safetypulse:ci_only_password@localhost:5432/safetypulse
+      STATIC_DIR: ${{ github.workspace }}/frontend/dist
+      DEMO_SESSIONS_PER_IP_PER_HOUR: "1000"
+      E2E_BASE_URL: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: |
+          (cd backend && uv sync --frozen --no-dev)
+          (cd frontend && npm ci && npx playwright install --with-deps chromium)
+      - name: Build SPA
+        run: cd frontend && npm run build
+      - name: Migrate and start API serving the SPA
+        run: |
+          cd backend
+          uv run alembic upgrade head
+          nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8080 > ../api.log 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8080/api/v1/health/ready && break; sleep 1; done
+      - name: Playwright
+        run: cd frontend && npx playwright test
+      - name: API log
+        if: always()
+        run: tail -n 200 api.log || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: docker build -t safetypulse:ci .
+      - name: Image runs as non-root
+        run: test "$(docker run --rm --entrypoint id safetypulse:ci -u)" != "0"
+      - name: Starts as hosted (empty database, 512 MB, one container)
+        run: |
+          docker network create hosting
+          docker run -d --name db --network hosting -e POSTGRES_USER=app -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" -e POSTGRES_DB=app postgres:17-alpine
+          docker run -d --name web --network hosting --memory 512m -p 127.0.0.1:10000:10000 \
+            -e PORT=10000 -e DATABASE_URL="postgresql://app:$POSTGRES_PASSWORD@db/app" -e SESSION_SECRET="$SESSION_SECRET" \
+            -e RENDER_EXTERNAL_URL=https://demo.example.test -e RUN_MIGRATIONS_ON_START=true -e RUN_JOBS_IN_WEB=true safetypulse:ci
+          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:10000/api/v1/health/ready && break; sleep 1; done
+          curl -fsS -X POST -H "Origin: https://demo.example.test" -D headers.txt -o /dev/null http://127.0.0.1:10000/api/v1/demo/sessions
+          session=$(sed -n 's/^set-cookie: \(sp_session=[^;]*\).*/\1/Ip' headers.txt)
+          curl -fsS -H "Cookie: $session" -o management.xlsx http://127.0.0.1:10000/api/v1/exports/management-workbook
+          python3 -c "import zipfile; assert zipfile.ZipFile('management.xlsx').testzip() is None"
+      - name: Container log
+        if: always()
+        run: docker logs web || true
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.7"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Python (pip-audit on the locked runtime set)
+        run: |
+          cd backend
+          uv export --frozen --no-dev --no-hashes --format requirements-txt > /tmp/requirements.txt
+          uvx pip-audit --strict -r /tmp/requirements.txt
+      - name: npm (production dependencies)
+        run: cd frontend && npm audit --omit=dev --audit-level=high

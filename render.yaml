@@ -1,0 +1,27 @@
+# Render Blueprint: one free Docker web service. PostgreSQL is a free Neon database.
+# Only DATABASE_URL is entered by hand; see docs/deployment.md.
+services:
+  - type: web
+    name: safetypulse
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    dockerfilePath: ./Dockerfile
+    # Answers only after migrations have finished. It does not query the database, so frequent
+    # health checks do not keep the free database awake.
+    healthCheckPath: /api/v1/health/live
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_ENV
+        value: production
+      - key: RUN_MIGRATIONS_ON_START
+        value: "true"
+      - key: RUN_JOBS_IN_WEB
+        value: "true"
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP

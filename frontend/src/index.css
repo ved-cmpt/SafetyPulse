@@ -1,0 +1,62 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --color-navy-950: #0a1a2f;
+  --color-navy-900: #0f2742;
+  --color-navy-800: #17365a;
+  --color-navy-700: #214a75;
+}
+
+:root {
+  color-scheme: light;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid #0d9488;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  z-index: 100;
+  background: #0f2742;
+  color: white;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.375rem;
+}
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* Sanitized Markdown rendering for controlled documents and minutes. */
+.prose-sp {
+  line-height: 1.65;
+  color: #0f172a;
+  font-size: 0.925rem;
+}
+.prose-sp h1 { font-size: 1.4rem; font-weight: 700; margin: 1.2rem 0 0.6rem; }
+.prose-sp h2 { font-size: 1.15rem; font-weight: 650; margin: 1.1rem 0 0.5rem; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.2rem; }
+.prose-sp h3 { font-size: 1rem; font-weight: 650; margin: 0.9rem 0 0.4rem; }
+.prose-sp p { margin: 0.5rem 0; }
+.prose-sp ul { list-style: disc; padding-left: 1.4rem; margin: 0.5rem 0; }
+.prose-sp ol { list-style: decimal; padding-left: 1.4rem; margin: 0.5rem 0; }
+.prose-sp li { margin: 0.15rem 0; }
+.prose-sp a { color: #115e59; text-decoration: underline; }
+.prose-sp code { background: #f1f5f9; padding: 0.05rem 0.3rem; border-radius: 0.25rem; font-size: 0.85em; }
+.prose-sp pre { background: #f1f5f9; padding: 0.75rem; border-radius: 0.375rem; overflow-x: auto; }
+.prose-sp blockquote { border-left: 3px solid #99f6e4; padding-left: 0.75rem; color: #334155; margin: 0.6rem 0; }
+.prose-sp table { border-collapse: collapse; margin: 0.6rem 0; font-size: 0.85rem; }
+.prose-sp th, .prose-sp td { border: 1px solid #cbd5e1; padding: 0.3rem 0.5rem; text-align: left; }
+.prose-sp th { background: #f8fafc; }
+.prose-sp hr { margin: 1rem 0; border-color: #e2e8f0; }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .print-page { box-shadow: none !important; border: none !important; }
+}
