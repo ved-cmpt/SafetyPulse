@@ -12,7 +12,8 @@ import traceback
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import Engine, delete, select, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core import clock
@@ -200,10 +201,30 @@ def _record(db: Session, job: str, ws: Workspace | None, fn: Any) -> dict[str, A
 
 
 def run_all(db: Session, workspace_id: Any = None) -> dict[str, Any]:
-    """Run every job once. Returns a summary; skips if another runner holds the lock."""
-    got = db.scalar(text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": GLOBAL_LOCK_KEY})
-    if not got:
-        return {"skipped": True, "reason": "another scheduler run is in progress"}
+    """Run every job once. Returns a summary; skips if another runner holds the lock.
+
+    The lock lives in its own transaction so work can be committed per workspace. Visitors using one
+    workspace never wait for the jobs of all the others.
+    """
+    engine = db.get_bind()
+    assert isinstance(engine, Engine)
+    with engine.connect() as lock, lock.begin():
+        if not lock.scalar(text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": GLOBAL_LOCK_KEY}):
+            return {"skipped": True, "reason": "another scheduler run is in progress"}
+        return _run_locked(db, workspace_id)
+
+
+def _commit(db: Session, summary: dict[str, Any], job: str) -> None:
+    """Commit one unit of work. A workspace that was reset or removed meanwhile must not stop the run."""
+    try:
+        db.commit()
+    except SQLAlchemyError as exc:
+        db.rollback()
+        log_event(log, "scheduled job not saved", logging.ERROR, job=job, error=type(exc).__name__)
+        summary["runs"].append({"job": job, "status": JobStatus.FAILED.value, "result": None})
+
+
+def _run_locked(db: Session, workspace_id: Any) -> dict[str, Any]:
     summary: dict[str, Any] = {"skipped": False, "workspaces": 0, "runs": []}
     now = clock.utcnow()
     stmt = select(Workspace).where((Workspace.expires_at.is_(None)) | (Workspace.expires_at > now))
@@ -213,9 +234,10 @@ def run_all(db: Session, workspace_id: Any = None) -> dict[str, Any]:
         summary["workspaces"] += 1
         summary["runs"].append(_record(db, "recurrence", ws, lambda ws=ws: obligations.run_recurrence(db, ws)))
         summary["runs"].append(_record(db, "reminders", ws, lambda ws=ws: run_reminders(db, ws)))
+        _commit(db, summary, "workspace")
     if workspace_id is None:
         summary["runs"].append(_record(db, "cleanup", None, lambda: cleanup_expired(db)))
-    db.commit()
+        _commit(db, summary, "cleanup")
     failed = [r for r in summary["runs"] if r["status"] == "failed"]
     log_event(log, "scheduler run complete", workspaces=summary["workspaces"], failed=len(failed))
     return summary

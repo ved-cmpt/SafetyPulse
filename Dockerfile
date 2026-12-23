@@ -29,15 +29,18 @@ ENV PATH=/opt/venv/bin:$PATH \
     APP_ENV=production \
     STATIC_DIR=/app/static \
     # only trust X-Forwarded-* from the local proxy unless the host's proxy range is configured
-    FORWARDED_ALLOW_IPS=127.0.0.1
+    FORWARDED_ALLOW_IPS=127.0.0.1 \
+    PORT=8080
 WORKDIR /app
 COPY --from=deps /opt/venv /opt/venv
 COPY backend/alembic.ini ./alembic.ini
 COPY backend/alembic ./alembic
 COPY backend/app ./app
 COPY --from=web /web/dist ./static
+# bytecode is compiled here because the non-root process cannot write it; it shortens cold starts
+RUN python -m compileall -q app alembic
 USER app
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/v1/health/ready', timeout=4).status == 200 else 1)"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers", "--no-server-header"]
+    CMD ["python", "-c", "import os,urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:' + os.environ['PORT'] + '/api/v1/health/ready', timeout=4).status == 200 else 1)"]
+CMD ["python", "-m", "app.start"]

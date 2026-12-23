@@ -5,12 +5,12 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core import clock
 from app.core.config import get_settings
-from app.core.errors import NotFound, Unauthorized
+from app.core.errors import NotFound, RateLimited, Unauthorized
 from app.core.security import hash_client_key, hash_token, new_session_token
 from app.models import DemoSession, User, Workspace
 from app.models.enums import Role
@@ -38,6 +38,11 @@ def create_demo_session(db: Session, client_ip: str) -> tuple[str, DemoSession]:
         "Too many demo sessions were started from your network. Try again later.",
     )
     now = clock.utcnow()
+    active = db.scalar(
+        select(func.count()).select_from(Workspace).where(Workspace.is_demo.is_(True), Workspace.expires_at > now)
+    )
+    if (active or 0) >= settings.demo_max_active_workspaces:
+        raise RateLimited("The demo is busy right now. Please try again in a few minutes.")
     ws, _counts = create_seeded_workspace(db, timezone=settings.workspace_timezone, expires_at=_expiry(now, now))
     persona = db.scalar(select(User).where(User.workspace_id == ws.id, User.username == DEFAULT_PERSONA))
     assert persona is not None

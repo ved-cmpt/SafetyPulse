@@ -11,6 +11,8 @@ from __future__ import annotations
 import logging
 import time
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -24,6 +26,7 @@ from app.api.routes import committees, documents, programs, system, work
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.logging import configure_logging, log_event, request_id_var
+from app.jobs.background import JobThread
 
 log = logging.getLogger("safetypulse.api")
 API_PREFIX = "/api/v1"
@@ -53,6 +56,18 @@ def _rid(request: Request) -> str | None:
     return getattr(request.state, "request_id", None) or request_id_var.get()
 
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    jobs = JobThread() if get_settings().run_jobs_in_web else None
+    if jobs:
+        jobs.start()
+    try:
+        yield
+    finally:
+        if jobs:
+            jobs.stop()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     settings.validate_for_runtime()
@@ -68,6 +83,7 @@ def create_app() -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
         docs_url=f"{API_PREFIX}/docs",
         redoc_url=None,
+        lifespan=lifespan,
     )
 
     @app.middleware("http")

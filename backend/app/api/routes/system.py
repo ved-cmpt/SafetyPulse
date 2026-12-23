@@ -4,6 +4,7 @@ import csv
 import io
 import uuid
 from datetime import date, datetime, timedelta
+from ipaddress import ip_address
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, Request, Response, status
@@ -143,6 +144,17 @@ def ready(db: DB, response: Response) -> dict[str, Any]:
         return {"status": "unavailable"}
 
 
+def _client_ip(request: Request) -> str:
+    """Visitor address for rate limiting only (stored hashed). Never used for authorization."""
+    header = get_settings().client_ip_header
+    if header:
+        try:
+            return str(ip_address(request.headers.get(header, "").strip()))
+        except ValueError:
+            pass
+    return request.client.host if request.client else "unknown"
+
+
 # ---- demo identity ------------------------------------------------------------------------------------
 @router.post("/demo/sessions", status_code=status.HTTP_201_CREATED, tags=["identity"])
 def start_demo(request: Request, response: Response, db: DB) -> dict[str, Any]:
@@ -151,8 +163,7 @@ def start_demo(request: Request, response: Response, db: DB) -> dict[str, Any]:
     origin = request.headers.get("origin")
     if s.is_production and origin and origin.rstrip("/") != s.public_base_url.rstrip("/"):
         raise Forbidden("Cross-site demo session requests are not allowed.", code="origin_rejected")
-    client_ip = request.client.host if request.client else "unknown"
-    token, session = demo.create_demo_session(db, client_ip)
+    token, session = demo.create_demo_session(db, _client_ip(request))
     _set_cookies(
         response, token, min(session.absolute_expires_at, session.last_seen_at + timedelta(minutes=s.demo_session_ttl))
     )
