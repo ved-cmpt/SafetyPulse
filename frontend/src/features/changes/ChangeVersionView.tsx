@@ -33,7 +33,7 @@ export function ChangeVersionView({ v }: { v: ChangeVersionOut }) {
       {v.revision_note ? <p className="italic text-slate-700">Revision note: {v.revision_note}</p> : null}
       {(Object.keys(GROUPS) as Array<keyof typeof GROUPS>).map((g) => (
         <section key={g}>
-          <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{GROUPS[g]}</h3>
+          <h3 className="mb-1 text-xs font-semibold text-slate-500">{GROUPS[g]}</h3>
           <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {CHANGE_SECTIONS.filter((s) => s.group === g).map((s) => {
               const val = String(v[s.key] ?? "");
@@ -48,7 +48,7 @@ export function ChangeVersionView({ v }: { v: ChangeVersionOut }) {
         </section>
       ))}
       <section>
-        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Affected records</h3>
+        <h3 className="mb-1 text-xs font-semibold text-slate-500">Affected records</h3>
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <p className="font-medium">Documents</p>

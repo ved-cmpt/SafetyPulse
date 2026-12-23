@@ -15,19 +15,8 @@ import {
 } from "lucide-react";
 import { useSession } from "../app/session";
 import { useToast } from "../components/Toast";
-import { Button, cx } from "../components/ui";
-
-export function Logo({ dark }: { dark?: boolean }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden>
-        <rect width="32" height="32" rx="7" fill={dark ? "#17365a" : "#0f2742"} />
-        <path d="M5 17h5l3-7 5 13 3-6h6" fill="none" stroke="#2dd4bf" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className={cx("text-lg font-semibold tracking-tight", dark ? "text-white" : "text-navy-900")}>SafetyPulse</span>
-    </span>
-  );
-}
+import { Button } from "../components/ui";
+import { Logo, SIMULATION_LABEL } from "../components/Logo";
 
 const MODULES = [
   { icon: ShieldCheck, title: "HSE program register", text: "Programs with objectives, owners, review cycles and an activation and archive lifecycle with independent manager approval." },
@@ -170,7 +159,7 @@ export function LandingPage() {
       </main>
       <footer className="border-t border-slate-200 bg-slate-50">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between">
-          <p>SafetyPulse — a demonstration using fictional data.</p>
+          <p>{SIMULATION_LABEL}</p>
           <p>
             <Link to="/app/guide" className="underline hover:text-teal-800">
               Demo guide

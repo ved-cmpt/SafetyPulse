@@ -45,7 +45,9 @@ test("filtered workbook agrees with the figures and registers on screen", async 
   expect(count).toBeGreaterThan(10);
   for (let i = 0; i < count; i++) {
     const shown = (await cards.nth(i).innerText()).trim();
-    const row = overview[from + 1 + i];
+    const label = (await cards.nth(i).locator("xpath=preceding-sibling::span").innerText()).trim();
+    const row = overview.slice(from + 1).find((r) => r.A === label)!;
+    expect(row, label).toBeDefined();
     if (shown === "N/A") expect(row.B, row.A).toBe("N/A");
     else expect(Number(row.B), row.A).toBeCloseTo(Number.parseFloat(shown), 1);
   }

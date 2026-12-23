@@ -72,11 +72,32 @@ export function toneFor(status: string | null | undefined): Tone {
 }
 
 export const TONE_CLASSES: Record<Tone, string> = {
-  neutral: "bg-slate-100 text-slate-800 ring-slate-300",
-  info: "bg-sky-50 text-sky-900 ring-sky-300",
-  success: "bg-emerald-50 text-emerald-900 ring-emerald-300",
-  warning: "bg-amber-50 text-amber-900 ring-amber-300",
-  danger: "bg-red-50 text-red-900 ring-red-300",
-  accent: "bg-teal-50 text-teal-900 ring-teal-300",
-  muted: "bg-slate-50 text-slate-600 ring-slate-200",
+  neutral: "border-slate-300 text-slate-700",
+  info: "border-slate-300 text-slate-700",
+  success: "border-teal-700/40 text-teal-800",
+  warning: "border-amber-400 bg-amber-50 text-amber-900",
+  danger: "border-red-300 bg-red-50 text-red-800",
+  accent: "border-teal-700/40 text-teal-800",
+  muted: "border-slate-200 text-slate-600",
+};
+
+/** Marker shown before a status label: filled when settled, outlined while still moving. */
+export const TONE_MARKS: Record<Tone, string> = {
+  neutral: "border border-slate-500",
+  info: "bg-slate-500",
+  success: "bg-teal-700",
+  warning: "bg-amber-500",
+  danger: "bg-red-600",
+  accent: "border-2 border-teal-700",
+  muted: "bg-slate-300",
+};
+
+export const TONE_TEXT: Record<Tone, string> = {
+  neutral: "text-slate-700",
+  info: "text-slate-800",
+  success: "text-teal-800",
+  warning: "text-amber-900",
+  danger: "text-red-800",
+  accent: "text-teal-800",
+  muted: "text-slate-600",
 };

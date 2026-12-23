@@ -1,11 +1,11 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { History, Search } from "lucide-react";
+import { ChevronDown, History, Search } from "lucide-react";
 import { api } from "../lib/api";
 import { fmtDateTime, label } from "../lib/format";
 import { renderMarkdown } from "../lib/markdown";
 import { useApi, useUsers } from "../lib/hooks";
-import type { AuditEventOut, DiffLine, PersonaOut, SearchResult } from "../lib/types";
+import type { AuditEventOut, DiffLine, PersonaOut, ReviewOut, SearchResult } from "../lib/types";
 import { Badge, Button, Card, cx, EmptyState, ErrorState, LoadingBlock, Select } from "./ui";
 
 // ---- markdown -------------------------------------------------------------------------------------
@@ -35,10 +35,10 @@ export function DiffView({ lines, fromLabel, toLabel }: { lines: DiffLine[]; fro
           {lines.map((l, i) => {
             const kind = l.kind === "added" || l.kind === "insert" || l.kind === "add" ? "added" : l.kind === "removed" || l.kind === "delete" || l.kind === "remove" ? "removed" : "same";
             return (
-              <tr key={i} data-kind={kind} className={kind === "added" ? "bg-emerald-50" : kind === "removed" ? "bg-red-50" : undefined}>
+              <tr key={i} data-kind={kind} className={kind === "added" ? "bg-teal-50" : kind === "removed" ? "bg-red-50" : undefined}>
                 <td className="px-2 text-right text-slate-500">{l.old_number ?? ""}</td>
                 <td className="px-2 text-right text-slate-500">{l.new_number ?? ""}</td>
-                <td className={cx("px-1 text-center font-bold", kind === "added" ? "text-emerald-800" : kind === "removed" ? "text-red-800" : "text-slate-400")} aria-label={kind === "same" ? "unchanged" : kind}>
+                <td className={cx("px-1 text-center font-bold", kind === "added" ? "text-teal-800" : kind === "removed" ? "text-red-800" : "text-slate-400")} aria-label={kind === "same" ? "unchanged" : kind}>
                   {kind === "added" ? "+" : kind === "removed" ? "−" : " "}
                 </td>
                 <td className={cx("whitespace-pre-wrap px-2 py-0.5", kind === "removed" && "line-through decoration-red-400")}>{l.text || " "}</td>
@@ -77,7 +77,7 @@ export function AuditTimeline({ type, id }: { type: string; id: string }) {
             .reverse()
             .map((e) => (
               <li key={e.id} className="text-sm">
-                <span className="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-teal-600" aria-hidden />
+                <span className="absolute -left-1.5 mt-1.5 h-3 w-3 border-2 border-white bg-slate-400" aria-hidden />
                 <p>
                   <span className="font-medium">{label(e.action.replace("transition:", ""))}</span>
                   {e.resource_code ? <span className="ml-1 font-mono text-xs text-slate-500">{e.resource_code}</span> : null}
@@ -102,6 +102,66 @@ export function AuditTimeline({ type, id }: { type: string; id: string }) {
       <p className="mt-3 text-xs text-slate-500">Application-level audit log for this demo; not a certified or tamper-proof record.</p>
     </Card>
   );
+}
+
+// ---- approval trail -------------------------------------------------------------------------------
+export interface TrailStep {
+  label: string;
+  who?: string | null;
+  at?: string | null;
+  /** done: signed off; now: waiting here; returned: sent back; next: not reached */
+  state: "done" | "now" | "returned" | "next";
+}
+
+/** Marks the first step without a date as the one waiting, unless the record has stopped moving. */
+export function trail(steps: Array<Omit<TrailStep, "state"> & { returned?: boolean }>, moving = true): TrailStep[] {
+  let waiting = moving;
+  return steps.map(({ returned, ...s }) => {
+    if (returned) {
+      waiting = false;
+      return { ...s, state: "returned" };
+    }
+    if (s.at) return { ...s, state: "done" };
+    const state = waiting ? "now" : "next";
+    waiting = false;
+    return { ...s, state };
+  });
+}
+
+/** Who submitted, reviewed, approved and published this exact version, and when. */
+export function ApprovalTrail({ title, steps }: { title: string; steps: TrailStep[] }) {
+  return (
+    <section aria-label={title} className="mb-4 rounded border border-rule bg-white">
+      <h2 className="border-b border-rule px-4 py-2 text-xs font-semibold text-slate-600">{title}</h2>
+      <ol className="flex flex-col md:flex-row md:divide-x md:divide-slate-200">
+        {steps.map((s) => (
+          <li key={s.label} aria-current={s.state === "now" ? "step" : undefined} className="relative flex min-w-0 flex-1 items-baseline gap-x-3 px-4 py-1.5 md:block md:py-3">
+            <span
+              aria-hidden
+              className={cx(
+                "absolute inset-y-0 left-0 w-0.5 md:inset-x-0 md:bottom-auto md:h-0.5 md:w-auto",
+                s.state === "done" ? "bg-teal-700" : s.state === "returned" ? "bg-amber-500" : s.state === "now" ? "bg-ink" : "bg-transparent",
+              )}
+            />
+            <p className={cx("w-28 shrink-0 text-sm md:w-auto", s.state === "next" ? "text-slate-500" : "font-medium text-ink")}>{s.label}</p>
+            <div className="min-w-0">
+              <p className={cx("text-sm", s.state === "returned" ? "text-amber-900" : "text-slate-700")}>{s.who || (s.state === "now" ? "Waiting" : s.state === "next" ? "Not reached" : "Recorded")}</p>
+              {s.at ? <time dateTime={s.at} className="font-mono text-xs text-slate-600">{fmtDateTime(s.at)}</time> : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Decisions of the reviewers, or of the final approver, in one review round. */
+export function signoff(review: ReviewOut | undefined, which: "reviewers" | "final") {
+  const finals = new Set((review?.assignments ?? []).filter((a) => a.kind === "final_approver").map((a) => a.id));
+  const rows = (review?.decisions ?? []).filter((d) => finals.has(d.assignment_id) === (which === "final"));
+  const returned = rows.some((d) => d.decision === "request_changes");
+  const names = rows.map((d) => d.reviewer.display_name).join(", ");
+  return { who: names ? (returned ? `${names} (changes requested)` : names) : null, at: rows.map((d) => d.decided_at).sort().at(-1) ?? null, returned };
 }
 
 // ---- people pickers ------------------------------------------------------------------------------
@@ -228,11 +288,16 @@ export function MultiCheck({
 
 // ---- filters --------------------------------------------------------------------------------------
 export function FilterBar({ children, onClear, active }: { children: ReactNode; onClear?: () => void; active?: boolean }) {
+  const [open, setOpen] = useState(false);
   return (
-    <form role="search" aria-label="Filters" onSubmit={(e) => e.preventDefault()} className="mb-4 rounded-lg border border-slate-200 bg-white p-3">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+    <form role="search" aria-label="Filters" onSubmit={(e) => e.preventDefault()} className="mb-4 rounded border border-rule bg-white">
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between px-3 py-2.5 text-sm font-medium md:hidden">
+        {active ? "Filters (applied)" : "Filters"}
+        <ChevronDown className={cx("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      <div className={cx("grid-cols-1 gap-3 px-3 pb-3 sm:grid-cols-2 md:grid md:pt-2.5 lg:grid-cols-4", open ? "grid" : "hidden")}>{children}</div>
       {onClear && active ? (
-        <div className="mt-2 flex justify-end">
+        <div className={cx("justify-end px-3 pb-2 md:flex", open ? "flex" : "hidden")}>
           <Button size="sm" variant="ghost" onClick={onClear}>
             Clear filters
           </Button>

@@ -10,7 +10,7 @@ import type { DashboardOut, MetricOut } from "../../lib/types";
 import { useSession } from "../../app/session";
 import { useToast } from "../../components/Toast";
 import { FilterBar } from "../../components/domain";
-import { Badge, Button, Card, ErrorState, LoadingBlock, Notice, PageHeader, Select, StatusBadge, TextInput, cx } from "../../components/ui";
+import { Button, Card, ErrorState, LoadingBlock, PageHeader, Select, StatusBadge, TextInput, cx } from "../../components/ui";
 
 export const FILTER_KEYS = ["department_id", "program_id", "owner_id", "from", "to"] as const;
 
@@ -19,47 +19,60 @@ function linkFor(m: MetricOut): string | null {
   return m.link ?? null;
 }
 
-export function MetricCard({ m }: { m: MetricOut }) {
+/** One figure per line: label, basis and value, with its definition on request. */
+export function MetricCard({ m, grouped }: { m: MetricOut; grouped?: boolean }) {
   const [open, setOpen] = useState(false);
   const link = linkFor(m);
   const body = (
-    <>
-      <p className="text-xs font-medium text-slate-600">{m.label}</p>
-      <p className={cx("mt-1 text-2xl font-semibold", m.value === null ? "text-slate-400" : "text-slate-900")} data-testid={`metric-${m.key}`}>
+    <span className="flex items-baseline justify-between gap-3">
+      <span className="min-w-0 text-sm text-ink">{m.label}</span>
+      <span className={cx("shrink-0 text-base font-semibold", m.value === null ? "text-slate-500" : "text-ink")} data-testid={`metric-${m.key}`}>
         {m.display}
-      </p>
-      {m.numerator !== null && m.denominator !== null ? (
-        <p className="text-xs text-slate-600">
-          {m.numerator} of {m.denominator}
-        </p>
-      ) : null}
-    </>
+      </span>
+    </span>
   );
   return (
-    <div className="flex flex-col rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <Badge tone={m.semantics === "as_of_now" ? "info" : "accent"}>{m.semantics === "as_of_now" ? "As of now" : "Reporting period"}</Badge>
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Definition of ${m.label}`} className="rounded p-0.5 text-slate-500 hover:bg-slate-100">
+    <div className="px-4 py-2">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          {link ? (
+            <Link to={link} className="block hover:underline" aria-label={`${m.label}: ${m.display}. Open the filtered register`}>
+              {body}
+            </Link>
+          ) : (
+            body
+          )}
+          <p className="flex justify-between gap-3 text-xs text-slate-600">
+            {grouped ? <span /> : <span>{m.semantics === "as_of_now" ? "As of now" : "Reporting period"}</span>}
+            {m.value === null ? <span>N/A: no eligible records in the denominator.</span> : m.numerator !== null && m.denominator !== null ? <span>{`${m.numerator} of ${m.denominator}`}</span> : null}
+          </p>
+        </div>
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Definition of ${m.label}`} className="mt-0.5 rounded p-0.5 text-slate-500 hover:bg-paper hover:text-ink">
           <Info className="h-4 w-4" aria-hidden />
         </button>
       </div>
-      <div className="mt-2 flex-1">
-        {link ? (
-          <Link to={link} className="block rounded hover:bg-slate-50" aria-label={`${m.label}: ${m.display}. Open the filtered register`}>
-            {body}
-          </Link>
-        ) : (
-          body
-        )}
-      </div>
-      {m.value === null ? <p className="mt-1 text-xs text-slate-500">N/A — no eligible records in the denominator.</p> : null}
       {open ? (
-        <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-700">
+        <p className="mt-1 max-w-prose text-xs text-slate-700">
           {m.definition}
-          {m.note ? <span className="mt-1 block italic">{m.note}</span> : null}
+          {m.note ? <span className="mt-1 block">{m.note}</span> : null}
         </p>
       ) : null}
     </div>
+  );
+}
+
+function MetricGroup({ title, note, metrics }: { title: string; note: string; metrics: MetricOut[] }) {
+  return (
+    <section aria-label={title} className="rounded border border-rule bg-white">
+      <h2 className="border-b border-rule px-4 py-2.5 text-sm font-semibold">
+        {title} <span className="font-normal text-slate-600">{note}</span>
+      </h2>
+      <div className="divide-y divide-slate-200">
+        {metrics.map((m) => (
+          <MetricCard key={m.key} m={m} grouped />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -81,7 +94,7 @@ function StatusChart({ title, data, linkBase }: { title: string; data: Array<Rec
         <table className="w-full text-sm">
           <caption className="sr-only">{title}</caption>
           <thead>
-            <tr className="text-left text-xs uppercase text-slate-500">
+            <tr className="text-left text-xs text-slate-500">
               <th scope="col">Status</th>
               <th scope="col" className="text-right">Count</th>
             </tr>
@@ -105,7 +118,7 @@ function StatusChart({ title, data, linkBase }: { title: string; data: Array<Rec
               <XAxis type="number" allowDecimals={false} fontSize={11} />
               <YAxis type="category" dataKey="name" width={130} fontSize={11} />
               <Tooltip />
-              <Bar dataKey="count" fill="#0f766e" radius={[0, 3, 3, 0]} />
+              <Bar dataKey="count" fill="#0b6b66" radius={[0, 3, 3, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -129,7 +142,7 @@ function TrendChart({ data }: { data: Array<Record<string, string | number>> }) 
         <table className="w-full text-sm">
           <caption className="sr-only">Obligation acceptance by due month</caption>
           <thead>
-            <tr className="text-left text-xs uppercase text-slate-500">
+            <tr className="text-left text-xs text-slate-500">
               <th scope="col">Month</th>
               <th scope="col" className="text-right">Due (eligible)</th>
               <th scope="col" className="text-right">Accepted</th>
@@ -156,9 +169,9 @@ function TrendChart({ data }: { data: Array<Record<string, string | number>> }) 
               <YAxis allowDecimals={false} fontSize={11} />
               <Tooltip />
               <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Line type="monotone" dataKey="due" name="Due (eligible)" stroke="#475569" strokeWidth={2} />
-              <Line type="monotone" dataKey="accepted" name="Accepted" stroke="#0f766e" strokeWidth={2} />
-              <Line type="monotone" dataKey="on_time" name="Accepted on time" stroke="#2563eb" strokeWidth={2} strokeDasharray="5 3" />
+              <Line type="monotone" dataKey="due" name="Due (eligible)" stroke="#94a3b1" strokeWidth={2} />
+              <Line type="monotone" dataKey="accepted" name="Accepted" stroke="#0b6b66" strokeWidth={2} />
+              <Line type="monotone" dataKey="on_time" name="Accepted on time" stroke="#1b2733" strokeWidth={2} strokeDasharray="5 3" />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -233,19 +246,6 @@ export default function DashboardPage() {
         <ErrorState error={q.error} onRetry={() => q.refetch()} />
       ) : d ? (
         <div className={cx("space-y-5", q.isFetching && "opacity-70")} aria-busy={q.isFetching}>
-          <Notice tone="info">{d.notice} “As of now” cards count the current backlog; “Reporting period” cards use due, creation or event dates inside the selected period.</Notice>
-          <section aria-label="Key metrics" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-            {d.metrics.map((m) => (
-              <MetricCard key={m.key} m={m} />
-            ))}
-          </section>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <TrendChart data={d.charts.obligation_trend ?? []} />
-            <StatusChart title="Obligation occurrences by status (as of now)" data={d.charts.obligation_status ?? []} linkBase="/app/obligations?view=occurrences&status=" />
-            <StatusChart title="Actions by status (as of now)" data={d.charts.action_status ?? []} linkBase="/app/actions?status=" />
-            <StatusChart title="Change pipeline (as of now)" data={d.charts.change_pipeline ?? []} linkBase="/app/changes?status=" />
-            <StatusChart title="Improvement initiatives (as of now)" data={d.charts.improvement_status ?? []} linkBase="/app/improvements?status=" />
-          </div>
           <div className="grid gap-4 lg:grid-cols-3">
             <AttentionList title="Obligations due or overdue (next 14 days)" rows={d.lists.obligations_attention ?? []} />
             <AttentionList title="Actions due or overdue (next 14 days)" rows={d.lists.actions_attention ?? []} />
@@ -268,6 +268,18 @@ export default function DashboardPage() {
               )}
             </Card>
           </div>
+          <div className="grid items-start gap-4 lg:grid-cols-2">
+            <MetricGroup title="Current backlog" note="as of now" metrics={d.metrics.filter((m) => m.semantics === "as_of_now")} />
+            <MetricGroup title="Reporting period" note={`${fmtDate(d.period_from)} to ${fmtDate(d.period_to)}`} metrics={d.metrics.filter((m) => m.semantics !== "as_of_now")} />
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <TrendChart data={d.charts.obligation_trend ?? []} />
+            <StatusChart title="Obligation occurrences by status (as of now)" data={d.charts.obligation_status ?? []} linkBase="/app/obligations?view=occurrences&status=" />
+            <StatusChart title="Actions by status (as of now)" data={d.charts.action_status ?? []} linkBase="/app/actions?status=" />
+            <StatusChart title="Change pipeline (as of now)" data={d.charts.change_pipeline ?? []} linkBase="/app/changes?status=" />
+            <StatusChart title="Improvement initiatives (as of now)" data={d.charts.improvement_status ?? []} linkBase="/app/improvements?status=" />
+          </div>
+          <p className="text-xs text-slate-600">{d.notice}</p>
         </div>
       ) : null}
     </>

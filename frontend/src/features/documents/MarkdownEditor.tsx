@@ -7,7 +7,7 @@ export function MarkdownEditor({ label, value, onChange, error, rows = 18 }: { l
   const id = useId();
   const [mode, setMode] = useState<"write" | "preview">("write");
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="rounded border border-rule bg-white p-4">
       <div className="mb-2 flex items-center justify-between">
         <label htmlFor={id} className="text-sm font-semibold">
           {label}
@@ -42,7 +42,7 @@ export function MarkdownEditor({ label, value, onChange, error, rows = 18 }: { l
           ) : null}
         </div>
         <div className={cx("max-h-[34rem] overflow-y-auto rounded-md border border-dashed border-slate-300 p-3", mode === "write" && "hidden lg:block")} aria-label="Preview">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Preview</p>
+          <p className="mb-2 text-xs font-medium text-slate-500">Preview</p>
           <Markdown source={value} />
         </div>
       </div>

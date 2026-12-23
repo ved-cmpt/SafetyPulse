@@ -74,7 +74,7 @@ export default function OccurrenceDetailPage() {
               ]}
             />
             <div className="mt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Required evidence</p>
+              <p className="text-xs font-medium text-slate-500">Required evidence</p>
               <p className="mt-0.5 whitespace-pre-line text-sm">{o.obligation.required_evidence || "—"}</p>
             </div>
             {o.closed_reason ? (

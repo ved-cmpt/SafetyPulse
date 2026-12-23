@@ -35,7 +35,7 @@ export default function SearchPage() {
       ) : !res.data?.results.length ? (
         <EmptyState title={`No results for “${q}”`}>Records outside your departments are not shown.</EmptyState>
       ) : (
-        <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white" aria-label="Search results">
+        <ul className="divide-y divide-slate-200 rounded border border-rule bg-white" aria-label="Search results">
           {res.data.results.map((r) => (
             <li key={`${r.type}-${r.id}`} className="flex items-center gap-3 p-3">
               <Badge tone="neutral">{label(r.type)}</Badge>

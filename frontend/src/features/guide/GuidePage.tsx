@@ -12,7 +12,7 @@ function As({ persona }: { persona: string }) {
 function Journey({ n, title, intro, steps }: { n: number; title: string; intro: string; steps: ReactNode[] }) {
   return (
     <Card>
-      <h2 className="text-base font-semibold text-navy-900">
+      <h2 className="text-base font-semibold text-ink">
         Journey {n}: {title}
       </h2>
       <p className="mt-1 text-sm text-slate-700">{intro}</p>
@@ -30,9 +30,9 @@ export default function GuidePage() {
   const personas = usePersonas();
   return (
     <>
-      <PageHeader title="Demo guide" subtitle="Four short journeys through the Plan–Do–Check–Act loop. Use the persona switcher in the header to act as each fictional user." />
+      <PageHeader title="Guided demo" subtitle="Four short journeys through the Plan–Do–Check–Act loop. Use the persona switcher at the bottom left to act as each fictional user." />
       <Notice tone="info" title="Your private workspace">
-        Everything here is fictional and private to this browser session{me ? ` (${me.workspace.name})` : ""}. Nothing you do affects other visitors. You can reset the workspace to the seeded data from the banner at any time.
+        Everything here is fictional and private to this browser session{me ? ` (${me.workspace.name})` : ""}. Nothing you do affects other visitors. You can reset the workspace to the seeded data from the bottom left at any time.
       </Notice>
       <section aria-labelledby="personas-h" className="mt-6">
         <h2 id="personas-h" className="mb-2 text-sm font-semibold">
@@ -127,13 +127,13 @@ export default function GuidePage() {
         />
       </div>
       <Card className="mt-4">
-        <h2 className="text-base font-semibold text-navy-900">Export the management workbook</h2>
+        <h2 className="text-base font-semibold text-ink">Export the management workbook</h2>
         <p className="mt-1 text-sm text-slate-700">
           As a manager, coordinator or program owner, open <Link className="underline" to="/app/reports">Reports</Link> or the dashboard and choose <strong>Export workbook</strong>. The .xlsx file respects your current filters and access.
         </p>
       </Card>
       <Card className="mt-4">
-        <h2 className="text-base font-semibold text-navy-900">Try the permission boundaries</h2>
+        <h2 className="text-base font-semibold text-ink">Try the permission boundaries</h2>
         <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-slate-700">
           <li>
             <strong>Parker Lee (viewer)</strong> sees the dashboard, programs and effective documents but no create, approve or export buttons.

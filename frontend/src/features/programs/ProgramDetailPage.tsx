@@ -269,7 +269,7 @@ function ProgramPerformance({ programId }: { programId: string }) {
         </Link>{" "}
         for the full set.
       </p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">{(ms.length ? ms : q.data.metrics).map((m) => <MetricCard key={m.key} m={m} />)}</div>
+      <div className="divide-y divide-slate-200 rounded border border-rule">{(ms.length ? ms : q.data.metrics).map((m) => <MetricCard key={m.key} m={m} />)}</div>
     </div>
   );
 }

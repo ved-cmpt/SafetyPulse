@@ -5,7 +5,7 @@ import { useApi, usePage } from "../../lib/hooks";
 import type { ObligationOut, OccurrenceOut } from "../../lib/types";
 import { useSession } from "../../app/session";
 import { AuditTimeline } from "../../components/domain";
-import { Badge, ButtonLink, Card, DefinitionList, EmptyState, ErrorState, LoadingBlock, Notice, PageHeader, RecordLink, StatusBadge } from "../../components/ui";
+import { Badge, ButtonLink, Card, DefinitionList, EmptyState, ErrorState, LoadingBlock, Notice, PageHeader, RecordLink } from "../../components/ui";
 import { OccurrenceTable } from "./ObligationsPage";
 
 export default function ObligationDetailPage() {
@@ -30,7 +30,7 @@ export default function ObligationDetailPage() {
         meta={
           <>
             <Badge tone={o.is_active ? "success" : "muted"}>{o.is_active ? "Active" : "Inactive"}</Badge>
-            <StatusBadge status={o.priority} />
+            <Badge>{`${label(o.priority)} priority`}</Badge>
             <Badge tone="neutral">{label(o.source_type)}</Badge>
           </>
         }
@@ -53,7 +53,7 @@ export default function ObligationDetailPage() {
             />
             {o.description ? <p className="mt-4 whitespace-pre-line text-sm">{o.description}</p> : null}
             <div className="mt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Required evidence</p>
+              <p className="text-xs font-medium text-slate-500">Required evidence</p>
               <p className="mt-0.5 whitespace-pre-line text-sm">{o.required_evidence || "—"}</p>
             </div>
           </Card>

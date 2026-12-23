@@ -227,7 +227,7 @@ function Calendar({ f }: { f: Filters }) {
         </Button>
       </div>
       {q.isError ? <ErrorState error={q.error} /> : null}
-      <div className="hidden overflow-hidden rounded-lg border border-slate-200 bg-white md:block" aria-busy={q.isFetching}>
+      <div className="hidden overflow-hidden rounded border border-rule bg-white md:block" aria-busy={q.isFetching}>
         <table className="w-full table-fixed text-sm">
           <caption className="sr-only">Obligation occurrences due in {title}</caption>
           <thead className="bg-slate-50">
@@ -257,7 +257,7 @@ function Calendar({ f }: { f: Filters }) {
                                 to={`/app/occurrences/${o.id}`}
                                 className={cx(
                                   "block truncate rounded px-1 py-0.5 text-[11px] ring-1 ring-inset",
-                                  o.is_overdue ? "bg-red-50 text-red-900 ring-red-200" : o.status === "accepted" ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-sky-50 text-sky-900 ring-sky-200",
+                                  o.is_overdue ? "bg-red-50 text-red-900 ring-red-200" : o.status === "accepted" ? "bg-teal-50 text-teal-900 ring-teal-200" : "bg-paper text-sky-900 ring-sky-200",
                                 )}
                                 title={`${o.code} ${o.obligation.title} — ${label(o.status)}${o.is_overdue ? " (overdue)" : ""}`}
                               >

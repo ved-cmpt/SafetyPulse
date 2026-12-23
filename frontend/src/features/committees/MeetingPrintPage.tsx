@@ -26,8 +26,8 @@ export default function MeetingPrintPage() {
           Print
         </Button>
       </div>
-      <main id="main" className="print-page mx-auto max-w-3xl border border-slate-300 bg-white p-10 shadow-sm">
-        <p className="text-xs uppercase tracking-wider text-slate-600">{me.workspace.name} · fictional demo record</p>
+      <main id="main" className="print-page mx-auto max-w-3xl border border-slate-300 bg-white p-10">
+        <p className="text-xs text-slate-600">{me.workspace.name} · fictional demo record</p>
         <h1 className="mt-1 text-2xl font-bold">{m.committee.name}</h1>
         <p className="text-lg">{m.title}</p>
         <p className="mt-1 text-sm text-slate-700">

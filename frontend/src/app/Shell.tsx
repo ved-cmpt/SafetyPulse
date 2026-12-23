@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import {
-  Activity,
   BarChart3,
   Bell,
   BookOpen,
@@ -9,7 +8,6 @@ import {
   ClipboardCheck,
   FileText,
   GitPullRequestArrow,
-  HelpCircle,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -31,7 +29,7 @@ import type { SearchResult } from "../lib/types";
 import { Button, cx, Dialog, ErrorState, LoadingBlock, Notice } from "../components/ui";
 import { useToast } from "../components/Toast";
 import { useMe, usePersonas, useSession } from "./session";
-import { Logo } from "../pages/Landing";
+import { Logo, SIMULATION_LABEL } from "../components/Logo";
 
 // ---- session gate --------------------------------------------------------------------------------
 export function SessionGate({ children }: { children: ReactNode }) {
@@ -54,8 +52,8 @@ export function SessionGate({ children }: { children: ReactNode }) {
   }
   if (status === "anonymous") {
     return (
-      <main id="main" className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
-        <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <main id="main" className="flex min-h-screen items-center justify-center bg-paper p-6">
+        <div className="w-full max-w-md rounded border border-rule bg-white p-6">
           <Logo />
           <h1 className="mt-4 text-lg font-semibold">Start a private demo workspace</h1>
           <p className="mt-2 text-sm text-slate-700">
@@ -129,44 +127,41 @@ const NAV: Array<{ heading: string; items: NavItem[] }> = [
       { to: "/app/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
       { to: "/app/audit", label: "Audit search", icon: <History className="h-4 w-4" />, cap: "audit.search" },
       { to: "/app/admin", label: "Demo administration", icon: <Settings className="h-4 w-4" />, cap: "admin.manage" },
-      { to: "/app/guide", label: "Demo guide", icon: <BookOpen className="h-4 w-4" /> },
     ],
   },
 ];
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+function Sidebar({ onNavigate, idSuffix = "" }: { onNavigate?: () => void; idSuffix?: string }) {
   const me = useMe();
   const viewer = { id: me.user.id, role: me.user.role, capabilities: me.capabilities };
   return (
-    <nav aria-label="Main" className="flex h-full flex-col bg-navy-900 text-slate-200">
-      <div className="flex items-center gap-2 px-4 py-4">
-        <Logo dark />
+    <div className="flex h-full flex-col border-r border-rule bg-paper text-ink">
+      <div className="px-4 pb-3 pt-4">
+        <Logo />
+        <p className="mt-2 text-xs text-ink-soft" title={me.workspace.name}>
+          {me.workspace.name}
+        </p>
       </div>
-      <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+      <nav aria-label="Main" className="flex-1 space-y-4 overflow-y-auto pb-4">
         {NAV.map((g) => {
           const items = g.items.filter((i) => !i.cap || can(viewer, i.cap));
           if (!items.length) return null;
           return (
             <div key={g.heading}>
-              <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g.heading}</p>
-              <ul className="mt-1 space-y-0.5">
+              <p className="px-4 text-xs text-slate-600">{g.heading}</p>
+              <ul className="mt-0.5">
                 {items.map((i) => (
                   <li key={i.to}>
                     <NavLink
                       to={i.to}
                       onClick={onNavigate}
                       className={({ isActive }) =>
-                        cx(
-                          "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm",
-                          isActive ? "bg-navy-700 font-medium text-white shadow-[inset_3px_0_0_#2dd4bf]" : "text-slate-300 hover:bg-navy-800 hover:text-white",
-                        )
+                        cx("flex items-center gap-2.5 border-l-2 py-1.5 pl-3.5 pr-3 text-sm", isActive ? "border-teal-700 bg-white font-medium text-ink" : "border-transparent text-ink-soft hover:bg-white hover:text-ink")
                       }
                     >
                       <span aria-hidden>{i.icon}</span>
                       {i.label}
-                      {i.to === "/app/notifications" && me.unread_notifications > 0 ? (
-                        <span className="ml-auto rounded-full bg-teal-400 px-1.5 text-xs font-semibold text-navy-950">{me.unread_notifications}</span>
-                      ) : null}
+                      {i.to === "/app/notifications" && me.unread_notifications > 0 ? <span className="ml-auto text-xs font-medium text-ink">{me.unread_notifications}</span> : null}
                     </NavLink>
                   </li>
                 ))}
@@ -174,9 +169,16 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             </div>
           );
         })}
+      </nav>
+      <div className="border-t border-rule px-4 py-3">
+        <PersonaSwitcher id={`persona-select${idSuffix}`} onSwitched={onNavigate} />
+        <Link to="/app/guide" onClick={onNavigate} className="mt-3 flex items-center gap-2 text-sm font-medium text-teal-800 hover:underline">
+          <BookOpen className="h-4 w-4" aria-hidden />
+          Guided demo
+        </Link>
+        <DemoControls />
       </div>
-      <div className="border-t border-navy-800 px-4 py-3 text-xs text-slate-400">Fictional demo data · not a compliance system of record</div>
-    </nav>
+    </div>
   );
 }
 
@@ -246,7 +248,7 @@ function GlobalSearch() {
           {results.map((r) => (
             <li key={`${r.type}-${r.id}`} role="option" aria-selected={false}>
               <Link to={r.link} onClick={() => setOpen(false)} className="block px-3 py-1.5 text-sm hover:bg-slate-50">
-                <span className="mr-1.5 rounded bg-slate-100 px-1 text-[10px] uppercase text-slate-600">{label(r.type)}</span>
+                <span className="mr-1.5 text-xs text-slate-600">{label(r.type)}</span>
                 <span className="font-mono text-xs text-slate-600">{r.code}</span> {r.title}
               </Link>
             </li>
@@ -257,7 +259,7 @@ function GlobalSearch() {
   );
 }
 
-function PersonaSwitcher() {
+function PersonaSwitcher({ id, onSwitched }: { id: string; onSwitched?: () => void }) {
   const me = useMe();
   const { switchPersona } = useSession();
   const personas = usePersonas();
@@ -265,12 +267,12 @@ function PersonaSwitcher() {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   return (
-    <div className="flex items-center gap-2">
-      <label htmlFor="persona-select" className="hidden text-xs font-medium text-slate-600 lg:block">
-        Acting as <span className="text-[10px] uppercase text-amber-800">(demo persona)</span>
+    <div>
+      <label htmlFor={id} className="block text-xs text-ink-soft">
+        Signed in as
       </label>
       <select
-        id="persona-select"
+        id={id}
         aria-label="Switch demo persona"
         value={me.user.id}
         disabled={busy || personas.isLoading}
@@ -281,25 +283,29 @@ function PersonaSwitcher() {
             const p = personas.data?.find((x) => x.id === e.target.value);
             toast.success(`Now acting as ${p?.display_name ?? "selected persona"} (${label(p?.role)})`);
             navigate("/app/dashboard");
+            onSwitched?.();
           } catch (err) {
             toast.error(err);
           } finally {
             setBusy(false);
           }
         }}
-        className="max-w-[15rem] rounded-md border border-slate-300 bg-white py-1.5 pl-2 pr-7 text-sm"
+        className="mt-1 w-full rounded border border-slate-300 bg-white py-1.5 pl-2 pr-6 text-sm"
       >
         {(personas.data ?? [me.user]).map((p) => (
           <option key={p.id} value={p.id}>
-            {p.display_name} — {label(p.role)}
+            {p.display_name}
           </option>
         ))}
       </select>
+      <p className="mt-1 text-xs text-ink-soft">
+        {label(me.user.role)}. Departments: {me.scope.map((d) => d.code).join(", ")}
+      </p>
     </div>
   );
 }
 
-function DemoBanner() {
+function DemoControls() {
   const me = useMe();
   const { resetDemo, logout } = useSession();
   const toast = useToast();
@@ -307,19 +313,15 @@ function DemoBanner() {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-xs text-amber-950">
-      <p>
-        <strong>Demo workspace</strong> · {me.workspace.name} · fictional data · {me.workspace.added_records}/{me.demo_limits.max_records} added records · session ends after{" "}
-        {me.demo_limits.inactivity_minutes} min inactivity (by {fmtDateTime(me.session_expires_at)})
-      </p>
-      <div className="flex items-center gap-2">
-        <button type="button" className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium underline hover:bg-amber-100" onClick={() => setConfirm(true)}>
+    <div className="mt-2 text-xs text-ink-soft">
+      <div className="flex items-center gap-4">
+        <button type="button" className="inline-flex items-center gap-1 py-0.5 hover:text-ink hover:underline" onClick={() => setConfirm(true)}>
           <RotateCcw className="h-3.5 w-3.5" aria-hidden />
           Reset demo
         </button>
         <button
           type="button"
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium underline hover:bg-amber-100"
+          className="inline-flex items-center gap-1 py-0.5 hover:text-ink hover:underline"
           onClick={async () => {
             await logout();
             navigate("/");
@@ -329,6 +331,9 @@ function DemoBanner() {
           End session
         </button>
       </div>
+      <p className="mt-1">
+        {me.workspace.added_records} of {me.demo_limits.max_records} new records used. Expires {fmtDateTime(me.session_expires_at)}.
+      </p>
       <Dialog
         open={confirm}
         onClose={() => setConfirm(false)}
@@ -394,53 +399,32 @@ export function AppShell() {
       {mobileOpen ? (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div className="absolute inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} aria-hidden />
-          <div className="absolute inset-y-0 left-0 w-64">
-            <Sidebar onNavigate={() => setMobileOpen(false)} />
-            <button type="button" onClick={() => setMobileOpen(false)} className="absolute right-2 top-3 rounded p-1 text-white" aria-label="Close menu">
+          <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw]">
+            <Sidebar idSuffix="-drawer" onNavigate={() => setMobileOpen(false)} />
+            <button type="button" onClick={() => setMobileOpen(false)} className="absolute right-2 top-3 rounded p-1 text-ink" aria-label="Close menu">
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
         </div>
       ) : null}
       <div className="flex min-w-0 flex-1 flex-col">
-        <DemoBanner />
-        <header className="no-print flex items-center gap-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-4">
-          <button type="button" className="rounded p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation menu">
+        <header className="no-print flex items-center gap-2 border-b border-rule bg-white px-3 py-2 sm:px-6">
+          <button type="button" className="rounded p-1.5 text-ink hover:bg-paper lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation menu">
             <Menu className="h-5 w-5" aria-hidden />
           </button>
-          <div className="hidden min-w-0 md:block">
-            <p className="truncate text-sm font-semibold text-slate-900">{me.workspace.name}</p>
-            <p className="truncate text-xs text-slate-600">
-              {label(me.user.role)} · scope: {me.scope.map((d) => d.code).join(", ")}
-            </p>
-          </div>
-          <div className="flex flex-1 justify-center px-1">
-            <GlobalSearch />
-          </div>
-          <PersonaSwitcher />
-          <Link to="/app/notifications" className="relative rounded p-1.5 text-slate-700 hover:bg-slate-100" aria-label={`Notifications, ${me.unread_notifications} unread`}>
+          <GlobalSearch />
+          <Link to="/app/notifications" className="ml-auto inline-flex shrink-0 items-center gap-1.5 rounded p-1.5 text-sm text-ink hover:bg-paper" aria-label={`Notifications, ${me.unread_notifications} unread`}>
             <Bell className="h-5 w-5" aria-hidden />
-            {me.unread_notifications > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-4 text-white" aria-hidden>
-                {me.unread_notifications > 99 ? "99+" : me.unread_notifications}
-              </span>
-            ) : null}
-          </Link>
-          <Link to="/app/guide" className="hidden rounded p-1.5 text-slate-700 hover:bg-slate-100 sm:block" aria-label="Help and demo guide">
-            <HelpCircle className="h-5 w-5" aria-hidden />
+            {me.unread_notifications > 0 ? <span aria-hidden>{me.unread_notifications > 99 ? "99+" : me.unread_notifications}</span> : null}
           </Link>
         </header>
-        <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto bg-slate-50 px-3 py-5 sm:px-6">
+        <main id="main" ref={mainRef} tabIndex={-1} className="flex-1 overflow-y-auto bg-white px-3 py-5 sm:px-6">
           <div className="mx-auto max-w-7xl">
             {!me.workspace.is_demo ? <Notice tone="info">Local sample workspace.</Notice> : null}
             <Outlet />
           </div>
-          <footer className="mx-auto mt-10 max-w-7xl border-t border-slate-200 pt-4 text-xs text-slate-500">
-            <p className="flex items-center gap-1">
-              <Activity className="h-3.5 w-3.5" aria-hidden /> SafetyPulse demo. Workflow statuses and metrics describe fictional internal records only and are not legal compliance assessments.
-            </p>
-          </footer>
         </main>
+        <footer className="no-print border-t border-rule bg-paper px-3 py-1.5 text-xs text-ink-soft sm:px-6">{SIMULATION_LABEL}</footer>
       </div>
     </div>
   );

@@ -62,7 +62,7 @@ export default function MeetingFormPage() {
           <TextInput label="End" type="datetime-local" required {...form.register("scheduled_end")} error={e.scheduled_end?.message} />
           <TextInput label="Location" wrapperClassName="md:col-span-2" {...form.register("location")} />
         </FormSection>
-        <fieldset className="rounded-lg border border-slate-200 bg-white p-4">
+        <fieldset className="rounded border border-rule bg-white p-4">
           <legend className="px-1 text-sm font-semibold">Agenda</legend>
           <div className="space-y-3">
             {agenda.fields.map((f, i) => (

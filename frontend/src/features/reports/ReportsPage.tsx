@@ -89,7 +89,7 @@ export default function ReportsPage() {
                         {Object.keys(rep.data.rows[0])
                           .filter((c) => c !== "link")
                           .map((c) => (
-                            <th key={c} scope="col" className="px-2 py-1.5 text-left text-xs font-semibold uppercase text-slate-600">
+                            <th key={c} scope="col" className="px-2 py-1.5 text-left text-xs font-semibold text-slate-600">
                               {label(c)}
                             </th>
                           ))}

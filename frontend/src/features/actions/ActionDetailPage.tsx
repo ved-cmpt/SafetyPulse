@@ -35,7 +35,7 @@ export default function ActionDetailPage() {
         meta={
           <>
             <StatusBadge status={a.status} overdue={a.is_overdue} />
-            <StatusBadge status={a.priority} />
+            <Badge>{`${label(a.priority)} priority`}</Badge>
             {a.is_required ? <Badge tone="info">Required for parent closure</Badge> : null}
           </>
         }
@@ -74,17 +74,17 @@ export default function ActionDetailPage() {
             />
             {a.description ? <p className="mt-4 whitespace-pre-line text-sm">{a.description}</p> : null}
             <div className="mt-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Completion criteria</p>
+              <p className="text-xs font-medium text-slate-500">Completion criteria</p>
               <p className="mt-0.5 whitespace-pre-line text-sm">{a.completion_criteria}</p>
             </div>
             {a.completion_summary ? (
               <div className="mt-4">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Completion summary</p>
+                <p className="text-xs font-medium text-slate-500">Completion summary</p>
                 <p className="mt-0.5 whitespace-pre-line text-sm">{a.completion_summary}</p>
                 <p className="text-xs text-slate-600">Submitted {fmtDateTime(a.submitted_at)}</p>
               </div>
             ) : null}
-            {a.verified_by ? <p className="mt-3 text-sm text-emerald-900">Independently verified by {a.verified_by.display_name} on {fmtDateTime(a.verified_at)}.</p> : null}
+            {a.verified_by ? <p className="mt-3 text-sm text-teal-900">Independently verified by {a.verified_by.display_name} on {fmtDateTime(a.verified_at)}.</p> : null}
             {a.cancel_reason ? (
               <div className="mt-3">
                 <Notice tone="warning" title="Canceled">

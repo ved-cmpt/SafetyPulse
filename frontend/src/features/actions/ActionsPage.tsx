@@ -34,7 +34,7 @@ export function ActionTable({ rows, caption }: { rows: ActionOut[]; caption: str
           hideSm: true,
         },
         { header: "Assignee", cell: (a) => a.assignee.display_name, hideSm: true },
-        { header: "Priority", cell: (a) => <StatusBadge status={a.priority} />, hideSm: true },
+        { header: "Priority", cell: (a) => label(a.priority), hideSm: true },
         { header: "Due", cell: (a) => fmtDate(a.due_date) },
         { header: "Status", cell: (a) => <StatusBadge status={a.status} overdue={a.is_overdue} /> },
       ]}

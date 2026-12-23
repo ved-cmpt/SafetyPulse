@@ -1,11 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --color-navy-950: #0a1a2f;
-  --color-navy-900: #0f2742;
-  --color-navy-800: #17365a;
-  --color-navy-700: #214a75;
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --color-ink: #1b2733;
+  --color-ink-soft: #46535f;
+  --color-paper: #f4f6f7;
+  --color-rule: #d5dbe0;
+  --color-teal-600: #0f7f78;
+  --color-teal-700: #0b6b66;
+  --color-teal-800: #095652;
+  --color-teal-900: #07423f;
+  --radius-md: 0.25rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
 }
 
 :root {
@@ -14,9 +27,9 @@
 
 /* Visible keyboard focus everywhere. */
 :focus-visible {
-  outline: 3px solid #0d9488;
+  outline: 2px solid var(--color-teal-600);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 2px;
 }
 
 .skip-link {
@@ -24,7 +37,7 @@
   left: 0.5rem;
   top: -3rem;
   z-index: 100;
-  background: #0f2742;
+  background: var(--color-ink);
   color: white;
   padding: 0.5rem 0.75rem;
   border-radius: 0.375rem;
@@ -49,11 +62,23 @@
 .prose-sp a { color: #115e59; text-decoration: underline; }
 .prose-sp code { background: #f1f5f9; padding: 0.05rem 0.3rem; border-radius: 0.25rem; font-size: 0.85em; }
 .prose-sp pre { background: #f1f5f9; padding: 0.75rem; border-radius: 0.375rem; overflow-x: auto; }
-.prose-sp blockquote { border-left: 3px solid #99f6e4; padding-left: 0.75rem; color: #334155; margin: 0.6rem 0; }
+.prose-sp blockquote { border-left: 2px solid var(--color-rule); padding-left: 0.75rem; color: #334155; margin: 0.6rem 0; }
 .prose-sp table { border-collapse: collapse; margin: 0.6rem 0; font-size: 0.85rem; }
 .prose-sp th, .prose-sp td { border: 1px solid #cbd5e1; padding: 0.3rem 0.5rem; text-align: left; }
 .prose-sp th { background: #f8fafc; }
 .prose-sp hr { margin: 1rem 0; border-color: #e2e8f0; }
+
+/* Registers become labelled lists on phones. Table roles are set in markup, so semantics survive. */
+@media (max-width: 767px) {
+  .register table, .register tbody, .register tr { display: block; }
+  .register thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .register tr { padding: 0.625rem 0.75rem; }
+  .register td { display: flex; gap: 0.75rem; padding: 0.125rem 0; }
+  .register td.hidden { display: none; }
+  .register td::before { content: attr(data-label); flex: 0 0 6.5rem; color: var(--color-ink-soft); font-size: 0.8125rem; }
+  .register td:first-child { display: block; padding-bottom: 0.25rem; }
+  .register td:first-child::before { content: none; }
+}
 
 @media print {
   .no-print { display: none !important; }

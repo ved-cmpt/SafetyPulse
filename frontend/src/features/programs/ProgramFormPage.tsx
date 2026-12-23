@@ -119,7 +119,7 @@ export default function ProgramFormPage() {
           <TextInput label="Next review date" type="date" {...form.register("next_review_date")} error={e.next_review_date?.message} />
           <TextArea label="Success measures" rows={3} {...form.register("success_measures")} error={e.success_measures?.message} wrapperClassName="md:col-span-2" />
         </FormSection>
-        <fieldset className="rounded-lg border border-slate-200 bg-white p-4">
+        <fieldset className="rounded border border-rule bg-white p-4">
           <legend className="px-1 text-sm font-semibold">Objectives</legend>
           <div className="space-y-3">
             {objectives.fields.map((field, i) => (

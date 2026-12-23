@@ -97,7 +97,7 @@ export default function ImprovementDetailPage() {
                 <p className="text-xl font-semibold">{Number(i.target_value)}</p>
                 <p className="text-xs text-slate-600">{i.target_unit}</p>
               </div>
-              <div className="rounded-md bg-sky-50 p-3">
+              <div className="rounded-md bg-paper p-3">
                 <p className="text-xs text-slate-600">Latest result</p>
                 <p className="text-xl font-semibold">{i.latest_value !== null && i.latest_value !== undefined ? Number(i.latest_value) : "—"}</p>
                 <p className="text-xs text-slate-600">{i.latest_period_end ? `period ending ${fmtDate(i.latest_period_end)}` : "no measurement yet"}</p>

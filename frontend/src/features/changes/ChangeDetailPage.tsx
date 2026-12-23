@@ -5,9 +5,9 @@ import { api } from "../../lib/api";
 import { addDays, fmtDate, fmtDateTime, label } from "../../lib/format";
 import { enumOptions, useApi } from "../../lib/hooks";
 import { can, changeTransitions } from "../../lib/permissions";
-import type { ChangeDetail } from "../../lib/types";
+import type { ChangeDetail, ReviewOut } from "../../lib/types";
 import { useMe, useSession } from "../../app/session";
-import { AuditTimeline, MultiUserPicker, UserSelect } from "../../components/domain";
+import { ApprovalTrail, AuditTimeline, MultiUserPicker, signoff, trail, UserSelect } from "../../components/domain";
 import { TransitionBar } from "../../components/TransitionBar";
 import { Button, ButtonLink, Card, Checkbox, DataTable, DefinitionList, ErrorState, LoadingBlock, Notice, PageHeader, RecordLink, Select, StatusBadge, TabPanel, Tabs, TextArea, TextInput } from "../../components/ui";
 import { ChangePipeline } from "./ChangesPage";
@@ -23,6 +23,21 @@ interface ImplAction {
 }
 
 type Tab = "proposal" | "versions" | "reviews" | "actions" | "closure";
+
+function ChangeTrail({ c }: { c: ChangeDetail }) {
+  const version = c.versions?.[0];
+  const latest = (c.reviews ?? []).filter((r) => r.version_number === version?.version_number).sort((a, b) => b.round_number - a.round_number)[0];
+  const round = useApi<ReviewOut>(latest ? `/reviews/${latest.id}` : null).data;
+  const steps = [
+    { label: "Submitted", who: version?.frozen_at ? c.proposer.display_name : null, at: version?.frozen_at },
+    { label: "Reviewed", ...signoff(round, "reviewers") },
+    { label: "Approved", ...signoff(round, "final") },
+    { label: "Implementation", who: c.implementation_started_at ? c.owner.display_name : null, at: c.implementation_started_at },
+    { label: "Effectiveness", who: c.effectiveness_outcome ? label(c.effectiveness_outcome) : null, at: c.effectiveness_reviewed_at },
+    { label: "Closed", at: c.closed_at },
+  ];
+  return <ApprovalTrail title={`Approval trail for proposal version ${version?.version_number ?? 1}`} steps={trail(steps, !["closed", "rejected", "withdrawn"].includes(c.status))} />;
+}
 
 export default function ChangeDetailPage() {
   const { id = "" } = useParams();
@@ -176,6 +191,7 @@ export default function ChangeDetailPage() {
           </Notice>
         </div>
       ) : null}
+      <ChangeTrail c={c} />
       <Tabs<Tab>
         label="Change sections"
         value={tab}
@@ -195,7 +211,7 @@ export default function ChangeDetailPage() {
             {tab === "versions" ? (
               <div className="space-y-3">
                 {(c.versions ?? []).map((v) => (
-                  <details key={v.id} className="rounded-lg border border-slate-200 bg-white p-4" open={v.id === current?.id}>
+                  <details key={v.id} className="rounded border border-rule bg-white p-4" open={v.id === current?.id}>
                     <summary className="cursor-pointer text-sm font-medium">
                       Version {v.version_number} · created {fmtDateTime(v.created_at)} {v.id === c.approved_version_id ? "· ✓ approved version" : ""}
                     </summary>
@@ -291,7 +307,7 @@ function ClosureList({ c }: { c: ChangeDetail }) {
       <ul className="space-y-1 text-sm">
         {items.map(([ok, text]) => (
           <li key={text} className="flex items-center gap-2">
-            {ok ? <CheckCircle2 className="h-4 w-4 text-emerald-700" aria-hidden /> : <Circle className="h-4 w-4 text-slate-400" aria-hidden />}
+            {ok ? <CheckCircle2 className="h-4 w-4 text-teal-700" aria-hidden /> : <Circle className="h-4 w-4 text-slate-400" aria-hidden />}
             <span>
               <span className="sr-only">{ok ? "Done: " : "Not done: "}</span>
               {text}
@@ -313,7 +329,7 @@ function ClosureList({ c }: { c: ChangeDetail }) {
           </Notice>
         </div>
       ) : (
-        <p className="mt-2 text-sm font-medium text-emerald-800">All closure conditions are met.</p>
+        <p className="mt-2 text-sm font-medium text-teal-800">All closure conditions are met.</p>
       )}
     </div>
   );

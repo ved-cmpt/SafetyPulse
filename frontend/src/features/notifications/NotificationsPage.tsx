@@ -41,7 +41,7 @@ export default function NotificationsPage() {
         <EmptyState title="You're all caught up">New review requests, reminders and decisions for this persona will appear here.</EmptyState>
       ) : (
         <>
-          <ul className="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white">
+          <ul className="divide-y divide-slate-200 overflow-hidden rounded border border-rule bg-white">
             {q.data.items.map((n) => (
               <li key={n.id} className={cx("flex flex-col gap-1 p-3 sm:flex-row sm:items-start sm:justify-between", !n.read_at && "bg-teal-50/50")}>
                 <div className="min-w-0">

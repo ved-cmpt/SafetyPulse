@@ -131,7 +131,9 @@ test("journey 3: committee decision creates an action that is completed and veri
   await page.goto(meetingUrl);
   await runTransition(page, "Approve minutes review");
   await runTransition(page, "Finalize minutes");
-  await expect(page.locator('[aria-current="step"]')).toHaveText(/Finalized/);
+  const trail = page.getByRole("region", { name: /Approval trail for minutes/ });
+  await expect(trail.getByRole("listitem").filter({ hasText: "Finalized" })).toContainText("Morgan Hale");
+  await expect(page.getByRole("button", { name: "Finalize minutes" })).toHaveCount(0);
 });
 
 test("journey 4: change request through review, implementation, effectiveness and closure", async ({ page }) => {

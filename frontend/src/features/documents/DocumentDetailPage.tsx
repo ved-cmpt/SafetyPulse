@@ -7,7 +7,7 @@ import { useAction, useApi, usePage } from "../../lib/hooks";
 import { can, revisionTransitions } from "../../lib/permissions";
 import type { DiffOut, DocumentDetail, ReviewOut, RevisionOut, RevisionSummary } from "../../lib/types";
 import { useMe, useSession } from "../../app/session";
-import { AuditTimeline, DiffView, Markdown, MultiUserPicker, UserSelect } from "../../components/domain";
+import { ApprovalTrail, AuditTimeline, DiffView, signoff, trail, Markdown, MultiUserPicker, UserSelect } from "../../components/domain";
 import { TransitionBar } from "../../components/TransitionBar";
 import {
   Badge,
@@ -82,6 +82,7 @@ export default function DocumentDetailPage() {
           </Notice>
         </div>
       ) : null}
+      <DocumentTrail doc={d} />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {d.open_revision ? <OpenRevision doc={d} rev={d.open_revision} /> : null}
@@ -111,6 +112,23 @@ export default function DocumentDetailPage() {
       <NewRevisionDialog open={newRev} onClose={() => setNewRev(false)} doc={d} />
     </>
   );
+}
+
+/** The trail follows the revision in progress, or the effective version when nothing is open. */
+function DocumentTrail({ doc }: { doc: DocumentDetail }) {
+  const rev = doc.open_revision ?? doc.effective_revision;
+  const full = useApi<RevisionOut>(rev ? (doc.open_revision ? `/document-revisions/${rev.id}` : `/documents/${doc.id}/versions/${rev.revision_number}`) : null);
+  const reviews = usePage<ReviewOut>("/reviews", { document_id: doc.id, page_size: 50 });
+  if (!rev) return null;
+  const round = (reviews.data?.items ?? []).filter((r) => r.document_revision_id === rev.id).sort((a, b) => b.round_number - a.round_number)[0];
+  const steps = [
+    { label: "Drafted", who: rev.editor.display_name, at: rev.created_at },
+    { label: "Submitted", who: rev.submitted_at ? (round?.requester.display_name ?? rev.editor.display_name) : null, at: rev.submitted_at },
+    { label: "Reviewed", ...signoff(round, "reviewers") },
+    ...(doc.requires_manager_signoff ? [{ label: "Approved", ...signoff(round, "final") }] : [{ label: "Approved", who: rev.approved_at ? "All required reviewers" : null, at: rev.approved_at }]),
+    { label: "Published", who: full.data?.published_by?.display_name, at: rev.published_at },
+  ];
+  return <ApprovalTrail title={`Approval trail for ${doc.code} version ${rev.version_label}`} steps={trail(steps, !!doc.open_revision)} />;
 }
 
 function EffectiveContent({ doc }: { doc: DocumentDetail }) {
@@ -339,7 +357,7 @@ export function Compare({ doc, revisions }: { doc: DocumentDetail; revisions: Re
           <>
             <p className="mb-2 text-sm text-slate-700">
               v{q.data.from_version} <StatusBadge status={q.data.from_status} /> → v{q.data.to_version} <StatusBadge status={q.data.to_status} /> ·{" "}
-              <span className="text-emerald-800">+{q.data.added} added</span>, <span className="text-red-800">−{q.data.removed} removed</span>
+              <span className="text-teal-800">+{q.data.added} added</span>, <span className="text-red-800">−{q.data.removed} removed</span>
             </p>
             <p className="mb-2 text-xs text-slate-600">
               {["effective", "superseded", "archived"].includes(q.data.to_status) ? "Both sides are published versions." : "The newer side is a proposed revision, not the published text."}

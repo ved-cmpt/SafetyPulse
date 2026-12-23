@@ -33,14 +33,14 @@ export default function DocumentPrintPage() {
           Print
         </Button>
       </div>
-      <main id="main" className="print-page relative mx-auto max-w-3xl overflow-hidden border border-slate-300 bg-white p-10 shadow-sm">
+      <main id="main" className="print-page relative mx-auto max-w-3xl overflow-hidden border border-slate-300 bg-white p-10">
         {watermark ? (
           <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="-rotate-30 select-none text-6xl font-black tracking-widest text-red-600/15">{watermark}</span>
+            <span className="-rotate-30 select-none text-6xl font-blackst text-red-600/15">{watermark}</span>
           </div>
         ) : null}
         <header className="border-b-2 border-slate-800 pb-3">
-          <p className="text-xs uppercase tracking-wider text-slate-600">{me.workspace.name} · fictional demo document</p>
+          <p className="text-xs text-slate-600">{me.workspace.name} · fictional demo document</p>
           <h1 className="mt-1 text-2xl font-bold">{d.title}</h1>
           <table className="mt-3 w-full text-xs">
             <tbody>
