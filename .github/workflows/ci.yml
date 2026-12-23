@@ -154,6 +154,21 @@ jobs:
         run: docker build -t safetypulse:ci .
       - name: Image runs as non-root
         run: test "$(docker run --rm --entrypoint id safetypulse:ci -u)" != "0"
+      - name: Starts as hosted (empty database, 512 MB, one container)
+        run: |
+          docker network create hosting
+          docker run -d --name db --network hosting -e POSTGRES_USER=app -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" -e POSTGRES_DB=app postgres:17-alpine
+          docker run -d --name web --network hosting --memory 512m -p 127.0.0.1:10000:10000 \
+            -e PORT=10000 -e DATABASE_URL="postgresql://app:$POSTGRES_PASSWORD@db/app" -e SESSION_SECRET="$SESSION_SECRET" \
+            -e RENDER_EXTERNAL_URL=https://demo.example.test -e RUN_MIGRATIONS_ON_START=true -e RUN_JOBS_IN_WEB=true safetypulse:ci
+          for i in $(seq 1 90); do curl -fsS http://127.0.0.1:10000/api/v1/health/ready && break; sleep 1; done
+          curl -fsS -X POST -H "Origin: https://demo.example.test" -D headers.txt -o /dev/null http://127.0.0.1:10000/api/v1/demo/sessions
+          session=$(sed -n 's/^set-cookie: \(sp_session=[^;]*\).*/\1/Ip' headers.txt)
+          curl -fsS -H "Cookie: $session" -o management.xlsx http://127.0.0.1:10000/api/v1/exports/management-workbook
+          python3 -c "import zipfile; assert zipfile.ZipFile('management.xlsx').testzip() is None"
+      - name: Container log
+        if: always()
+        run: docker logs web || true
 
   audit:
     name: Dependency audit
