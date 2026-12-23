@@ -1,3 +1,4 @@
+import { Downloads } from "../../components/Downloads";
 import { useState } from "react";
 import { Link } from "react-router";
 import { FileDown } from "lucide-react";
@@ -35,11 +36,19 @@ export default function ReportsPage() {
         actions={<ExportButton params={params} />}
       />
       <Notice tone="info" title="About the management workbook">
-        The .xlsx export contains an Overview sheet (period, filters, generation time, fictional-data notice, KPI definitions and values) followed by Programs, Obligations, Documents, Reviews, Meetings, Actions, Changes and Improvements sheets with
-        filters and frozen headers. It uses the same filters as the dashboard and is limited to 10 exports per hour per demo workspace.
+        It uses the filters below. Case Summary traces both improvement cases, and Quality Checks recounts the server figures with formulas. Records you cannot open are left out, and the Overview sheet says so.
       </Notice>
       <div className="mt-4">
         <DashboardFilters f={f as unknown as Parameters<typeof DashboardFilters>[0]["f"]} />
+      </div>
+      <div className="mb-4 max-w-xl">
+        <Downloads
+          title="Blank templates"
+          files={[
+            { name: "Agenda and minutes", path: "/templates/meeting-minutes", formats: [["docx", "Word"], ["pdf", "PDF"]] },
+            { name: "Inspection record and incident report", path: "/templates/inspection-record", formats: [["docx", "Word"], ["pdf", "PDF"]] },
+          ]}
+        />
       </div>
       {list.isLoading ? (
         <LoadingBlock />

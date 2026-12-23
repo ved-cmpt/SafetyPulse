@@ -10,6 +10,7 @@ import { useMe, useSession } from "../../app/session";
 import { ApprovalTrail, AuditTimeline, MultiUserPicker, signoff, trail, UserSelect } from "../../components/domain";
 import { TransitionBar } from "../../components/TransitionBar";
 import { Button, ButtonLink, Card, Checkbox, DataTable, DefinitionList, ErrorState, LoadingBlock, Notice, PageHeader, RecordLink, Select, StatusBadge, TabPanel, Tabs, TextArea, TextInput } from "../../components/ui";
+import { Downloads } from "../../components/Downloads";
 import { Communications } from "./Communications";
 import { ChangePipeline } from "./ChangesPage";
 import { ChangeVersionView } from "./ChangeVersionView";
@@ -294,6 +295,7 @@ export default function ChangeDetailPage() {
             />
             <p className="mt-3 text-xs text-slate-500">Decisions are recorded by synthetic personas. SafetyPulse makes no automatic claim that a change is safe or suitable.</p>
           </Card>
+          <Downloads title="Committee briefing" files={[{ name: "Four slides", path: `/changes/${c.id}/briefing`, formats: [["pptx", "PowerPoint"], ["pdf", "PDF"]] }]} />
           <AuditTimeline type="change_request" id={c.id} />
         </div>
       </div>

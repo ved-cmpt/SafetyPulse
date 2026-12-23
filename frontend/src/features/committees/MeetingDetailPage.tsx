@@ -1,3 +1,4 @@
+import { Downloads, type FileOffer } from "../../components/Downloads";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Plus, Printer, Trash2 } from "lucide-react";
@@ -115,6 +116,14 @@ export default function MeetingDetailPage() {
               </div>
             </dl>
           </Card>
+          <Downloads
+            title="Meeting documents"
+            files={[
+              { name: "Agenda, minutes and follow-up", path: `/meetings/${m.id}/packet`, formats: [["docx", "Word"], ["pdf", "PDF"]] },
+              ...((m.minutes?.length ?? 0) > 1 ? [{ name: "Minutes as first written", path: `/meetings/${m.id}/packet`, params: { revision: 1 }, formats: [["docx", "Word"], ["pdf", "PDF"]] as FileOffer["formats"] }] : []),
+              { name: "Blank agenda and minutes", path: "/templates/meeting-minutes", formats: [["docx", "Word"], ["pdf", "PDF"]] },
+            ]}
+          />
           <Attendance meeting={m} canEdit={officer && !readOnly && m.status !== "planned"} counts={counts} />
           <AuditTimeline type="meeting" id={m.id} />
         </div>

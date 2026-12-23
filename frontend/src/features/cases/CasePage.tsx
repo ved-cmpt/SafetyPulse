@@ -6,6 +6,8 @@ import { useApi } from "../../lib/hooks";
 import type { CaseOut, CaseStage, CaseStep, CaseSummary, DiffOut, DocumentDetail } from "../../lib/types";
 import { useMe, useSession } from "../../app/session";
 import { DiffView } from "../../components/domain";
+import { Downloads, type FileOffer } from "../../components/Downloads";
+import { can } from "../../lib/permissions";
 import { useToast } from "../../components/Toast";
 import { Button, Card, cx, EmptyState, ErrorState, LoadingBlock, Notice, PageHeader, StatusBadge } from "../../components/ui";
 import { FeedbackTable } from "../documents/Feedback";
@@ -72,6 +74,7 @@ function CaseView({ c }: { c: CaseSummary }) {
         <div className="space-y-4">
           {c.steps.length ? <Steps steps={c.steps} /> : null}
           <Measure c={c} />
+          <CaseFiles c={c} />
         </div>
       </div>
     </>
@@ -302,6 +305,18 @@ function Measure({ c }: { c: CaseSummary }) {
       <p className="mt-2 text-xs text-slate-700">{m.limits}</p>
     </Card>
   );
+}
+
+// ---- files ------------------------------------------------------------------------------------------------------
+function CaseFiles({ c }: { c: CaseSummary }) {
+  const { viewer } = useSession();
+  const files: FileOffer[] = [];
+  if (c.change_id && can(viewer, "exports.workbook")) files.push({ name: "Program proposal", path: `/programs/${c.program.id}/proposal`, formats: [["docx", "Word"], ["pdf", "PDF"]] });
+  if (c.meeting_id) files.push({ name: "Committee packet", path: `/meetings/${c.meeting_id}/packet`, formats: [["docx", "Word"], ["pdf", "PDF"]] });
+  if (c.change_id) files.push({ name: "Briefing slides", path: `/changes/${c.change_id}/briefing`, formats: [["pptx", "PowerPoint"], ["pdf", "PDF"]] });
+  if (can(viewer, "exports.workbook")) files.push({ name: "Management workbook", path: "/exports/management-workbook", formats: [["xlsx", "Excel"]] });
+  if (!files.length) return null;
+  return <Downloads title="Documents" files={files} note="Built from the saved records when you download them." />;
 }
 
 // ---- procedure --------------------------------------------------------------------------------------------------

@@ -1,3 +1,4 @@
+import { SIMULATION_LABEL } from "../../components/Logo";
 import { Link, useParams, useSearchParams } from "react-router";
 import { ArrowLeft, Printer } from "lucide-react";
 import { fmtDate, fmtDateTime, label } from "../../lib/format";
@@ -36,7 +37,7 @@ export default function DocumentPrintPage() {
       <main id="main" className="print-page relative mx-auto max-w-3xl overflow-hidden border border-slate-300 bg-white p-10">
         {watermark ? (
           <div aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <span className="-rotate-30 select-none text-6xl font-blackst text-red-600/15">{watermark}</span>
+            <span className="-rotate-30 select-none text-6xl font-black text-red-600/15">{watermark}</span>
           </div>
         ) : null}
         <header className="border-b-2 border-slate-800 pb-3">
@@ -72,6 +73,7 @@ export default function DocumentPrintPage() {
           <Markdown source={r.body_markdown} />
         </article>
         <footer className="mt-8 border-t border-slate-300 pt-2 text-[11px] text-slate-600">
+          <p>{SIMULATION_LABEL}</p>
           Printed {fmtDateTime(new Date().toISOString())} · uncontrolled when printed · fictional sample text, not for workplace use · change summary: {r.change_summary}
         </footer>
       </main>

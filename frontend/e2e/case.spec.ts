@@ -88,6 +88,29 @@ test("the completed case traces one observation to its measure", async ({ page }
   await expect(page.getByText("5 of 8 reviewed submissions")).toBeVisible();
 });
 
+test("the case documents download in every format", async ({ page }) => {
+  await startDemo(page);
+  await switchPersona(page, "Casey Brooks");
+  await page.goto("/app/case");
+  const wanted: Array<[string, RegExp, string]> = [
+    ["Program proposal, Word", /^safetypulse-program-chg-001-.*\.docx$/, "PK"],
+    ["Program proposal, PDF", /\.pdf$/, "%PDF"],
+    ["Committee packet, Word", /^safetypulse-committee-mtg-001-.*\.docx$/, "PK"],
+    ["Committee packet, PDF", /\.pdf$/, "%PDF"],
+    ["Briefing slides, PowerPoint", /^safetypulse-briefing-chg-001-.*\.pptx$/, "PK"],
+    ["Briefing slides, PDF", /\.pdf$/, "%PDF"],
+    ["Management workbook, Excel", /\.xlsx$/, "PK"],
+  ];
+  for (const [button, name, magic] of wanted) {
+    const waiting = page.waitForEvent("download");
+    await page.getByRole("button", { name: button }).click();
+    const file = await waiting;
+    expect(file.suggestedFilename()).toMatch(name);
+    const { readFile } = await import("node:fs/promises");
+    expect((await readFile(await file.path())).subarray(0, magic.length).toString()).toBe(magic);
+  }
+});
+
 test("a read-only persona sees published records only", async ({ page }) => {
   await startDemo(page);
   await switchPersona(page, "Parker Lee");
