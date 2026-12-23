@@ -149,7 +149,7 @@ PostgreSQL database that required TLS, and with the settings in `render.yaml`.
 | Check | Result |
 |---|---|
 | Browser journeys against that container | 13 passed |
-| Backend integration tests | 101 passed |
+| Backend integration tests | 102 passed |
 | Frontend unit tests | 41 passed |
 | Peak memory during the browser journeys | 175 MB, no out-of-memory kills |
 | Start with the database not ready yet | waited, migrated, then served |
