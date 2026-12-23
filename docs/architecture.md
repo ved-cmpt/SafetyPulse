@@ -108,7 +108,7 @@ zero denominator are `N/A`, not 0 %. The workbook:
 * writes values, never formulas. Text cells are forced to string type and quote-prefixed when they
   begin with `= + - @` or control characters, and CSV reports prefix `'` for the same reason,
 * uses typed date/number cells, frozen header rows, autofilters and column widths. It shows a no-data
-  note on empty sheets and caps each sheet at 5,000 rows with a truncation note,
+  note on empty sheets and refuses a selection above 5,000 rows per sheet,
 * is built in memory (bounded by the row cap) and streamed with `Cache-Control: no-store`. Each export
   is audited and rate-limited.
 

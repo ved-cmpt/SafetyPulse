@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _public_base_url(self) -> Settings:
         if not self.public_base_url.strip():
-            self.public_base_url = self.render_external_url.strip() or "http://localhost:8080"
+            self.public_base_url = self.render_external_url.strip() or "http://localhost:8010"
         return self
 
     @property

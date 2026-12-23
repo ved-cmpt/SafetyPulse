@@ -42,7 +42,7 @@ def download(demo: Demo, **params):
 def rows(ws) -> list[tuple]:
     out = []
     for row in ws.iter_rows(min_row=2, values_only=True):
-        if row[0] is None or str(row[0]).startswith(("No ", "Truncated")):
+        if row[0] is None or str(row[0]).startswith("No "):
             continue
         out.append(row)
     return out
@@ -250,3 +250,11 @@ def test_performance_budget(demo: Demo):
     wb_s = time.perf_counter() - t
     print(f"\nPERF dashboard={dash_s * 1000:.0f}ms actions_list={list_s * 1000:.0f}ms workbook={wb_s * 1000:.0f}ms")
     assert dash_s < 1.0 and list_s < 1.0 and wb_s < 5.0
+
+
+def test_oversized_export_is_refused_instead_of_shortened(demo: Demo, settings, monkeypatch):
+    total = demo.get("/programs", page_size=100)["total"]
+    monkeypatch.setattr(settings, "export_row_limit", total - 1)
+    r = demo.request("GET", "/exports/management-workbook")
+    assert r.status_code == 422 and r.json()["code"] == "export_too_large"
+    assert "Programs" in r.json()["message"]

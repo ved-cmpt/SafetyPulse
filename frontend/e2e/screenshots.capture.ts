@@ -1,6 +1,6 @@
 /**
  * Captures documentation screenshots from a running instance (not part of the test suite).
- *   E2E_BASE_URL=http://127.0.0.1:8080 npx playwright test --config e2e/screenshots.config.ts
+ *   E2E_BASE_URL=http://localhost:8010 npx playwright test --config e2e/screenshots.config.ts
  */
 import { expect, test } from "@playwright/test";
 import { openByCode, startDemo, switchPersona } from "./helpers";

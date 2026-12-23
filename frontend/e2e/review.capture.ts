@@ -1,0 +1,38 @@
+/**
+ * Captures the main screens at desktop and phone width for visual review (not part of the test suite).
+ *   OUT=../.local/shots/before npx playwright test --config e2e/screenshots.config.ts review
+ */
+import { test } from "@playwright/test";
+import { openByCode, startDemo } from "./helpers";
+
+const OUT = process.env.OUT ?? "../.local/shots/review";
+const PAGES: Array<[string, string]> = [
+  ["dashboard", "/app/dashboard"], ["guide", "/app/guide"], ["programs", "/app/programs"], ["obligations", "/app/obligations"],
+  ["documents", "/app/documents"], ["reviews", "/app/reviews"], ["committees", "/app/committees"], ["actions", "/app/actions"],
+  ["changes", "/app/changes"], ["improvements", "/app/improvements"], ["reports", "/app/reports"], ["notifications", "/app/notifications"],
+];
+const RECORDS: Array<[string, string]> = [["program", "PRG-005"], ["obligation", "OBL-016"], ["document", "PRC-001"], ["change", "CHG-004"], ["meeting", "MTG-002"], ["action", "ACT-001"], ["improvement", "IMP-001"]];
+
+for (const [size, width, height] of [["1440", 1440, 900], ["390", 390, 844]] as const) {
+  test(`review ${size}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.screenshot({ path: `${OUT}/landing-${size}.png`, fullPage: true });
+    await startDemo(page);
+    const shot = async (name: string) => {
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${OUT}/${name}-${size}.png` });
+    };
+    for (const [name, path] of PAGES) {
+      await page.goto(path);
+      await shot(name);
+    }
+    for (const [name, code] of RECORDS) {
+      await openByCode(page, code);
+      await shot(`rec-${name}`);
+    }
+  });
+}

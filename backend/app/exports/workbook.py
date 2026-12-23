@@ -5,7 +5,8 @@
 * No formulas are written: every value is computed server-side.
 * Text cells are forced to the string type and given Excel's quote prefix, so values beginning with
   =, +, -, @ or control characters are displayed as literal text, never evaluated. Numeric fields stay numeric.
-* Each sheet is capped at EXPORT_ROW_LIMIT rows; no macros, external links or hidden sheets.
+* A selection with more than EXPORT_ROW_LIMIT rows in one sheet is refused, never
+  shortened. No macros, external links or hidden sheets.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from sqlalchemy import and_, or_, select
 
 from app.core import clock
 from app.core.config import get_settings
+from app.core.errors import ValidationFailed
 from app.models import (
     Action,
     ChangeRequest,
@@ -113,11 +115,13 @@ class SheetWriter:
             c.fill = HEADER_FILL
             c.alignment = Alignment(vertical="center")
         count = 0
-        truncated = False
         for row in rows:
             if count >= self.limit:
-                truncated = True
-                break
+                raise ValidationFailed(
+                    f"The {self.ws.title} sheet would have more than {self.limit:,} rows. "
+                    "Choose a program, department or shorter period and export again.",
+                    code="export_too_large",
+                )
             count += 1
             for i, col in enumerate(columns, start=1):
                 self.put(count + 1, i, col.get(row), col.kind)
@@ -129,11 +133,6 @@ class SheetWriter:
             note = self.ws.cell(row=3, column=1, value=empty_note)
             note.font = NOTE_FONT
             self.ws.auto_filter.ref = f"A1:{last_col}1"
-        if truncated:
-            n = self.ws.cell(
-                row=count + 3, column=1, value=f"Truncated: only the first {self.limit:,} rows are included."
-            )
-            n.font = NOTE_FONT
         for i, col in enumerate(columns, start=1):
             letter = get_column_letter(i)
             width = col.width or min(

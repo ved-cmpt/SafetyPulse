@@ -43,12 +43,12 @@ More in [docs/screenshots](docs/screenshots/).
 
 ## Quick start (Docker)
 
-Requirements: Docker with Compose v2. Host ports used: **8080** (app) and **5433** (PostgreSQL). Both
+Requirements: Docker with Compose v2. Host ports used: **8010** (app) and **5433** (PostgreSQL). Both
 bind to 127.0.0.1 only.
 
 ```bash
 docker compose up --build -d          # db → migrate (one-off) → api + worker
-open http://localhost:8080            # then choose "Try the demo"
+open http://localhost:8010            # then choose "Try the demo"
 ```
 
 Useful commands:
@@ -114,7 +114,7 @@ Latest results and measured performance: [docs/qa.md](docs/qa.md).
 * [Deployment](docs/deployment.md)
 * [QA and test report](docs/qa.md)
 * [Product specification](docs/PROJECT_SPEC.md)
-* API reference: `http://localhost:8080/api/v1/docs` (OpenAPI)
+* API reference: `http://localhost:8010/api/v1/docs` (OpenAPI)
 
 ## Repository layout
 

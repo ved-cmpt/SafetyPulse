@@ -88,9 +88,9 @@ and the measurement comparability checks.
 
 ## Browser journeys (Playwright, Chromium)
 
-Run against the **production Docker image** (`docker compose up --build`, http://127.0.0.1:8080)
+Run against the **production Docker image** (`docker compose up --build`, http://localhost:8010)
 with the real API and PostgreSQL. No network mocks:
-`E2E_BASE_URL=http://127.0.0.1:8080 npx playwright test` → **13 passed** (1.3 min, retries
+`E2E_BASE_URL=http://localhost:8010 npx playwright test` → **13 passed** (1.3 min, retries
 disabled). The same suite also passed against the Vite dev server and `vite preview`.
 
 | Spec | What it proves |

@@ -8,6 +8,7 @@ the same rules the services enforce (independent approval, evidence history, etc
 from __future__ import annotations
 
 import uuid
+import zlib
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any, cast
@@ -906,7 +907,7 @@ class Seeder:
                 occurrence_id=occ.id,
                 summary=summary
                 or f"Completed {occ.obligation.title.lower()} for the period; summary attached (fictional).",
-                reference=reference or f"DMS-{abs(hash(occ.code)) % 9000 + 1000} (fictional record)",
+                reference=reference or f"DMS-{zlib.crc32(occ.code.encode()) % 9000 + 1000} (fictional record)",
                 notes="",
                 submitted_by_id=self.u[owner].id,
                 submitted_at=submitted,
