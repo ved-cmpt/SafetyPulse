@@ -74,6 +74,10 @@ private storage", and text is the safer option.
 The notification inbox is in-app only. The optional "external reference" fields are free text,
 labelled as fictional, and are not links to another system.
 
+### D15. TypeScript 6.0
+The typescript-eslint release used for linting supports TypeScript < 6.1, so the frontend pins
+TypeScript 6.0.3 rather than the newest major version.
+
 ### D16. One content model, several renderers
 Word, PDF and PowerPoint are written from the same structured content, and the workbook from the same metrics service. PDFs
 come from reportlab because an office suite would not fit in a 512 MB container. The PDFs embed Liberation Sans; Word and
@@ -93,7 +97,3 @@ pending, and the demo has no shortcut around it.
 ### D20. Stored formula results only in the committed example
 Downloads carry formulas for a spreadsheet program to calculate. The committed workbook also stores results calculated by
 LibreOffice, so that simple viewers show them.
-
-### D15. TypeScript 6.0
-The typescript-eslint release used for linting supports TypeScript < 6.1, so the frontend pins
-TypeScript 6.0.3 rather than the newest major version.
