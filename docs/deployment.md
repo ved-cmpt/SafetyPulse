@@ -3,6 +3,8 @@
 One free Docker web service on Render and one free PostgreSQL database on Neon. The Blueprint in
 `render.yaml` describes the service. You enter one value: `DATABASE_URL`.
 
+**Live instance:** [safetypulse-bk82.onrender.com](https://safetypulse-bk82.onrender.com).
+
 ## 1. Create the database (Neon)
 
 1. Sign in at <https://console.neon.tech> and choose **New project**.

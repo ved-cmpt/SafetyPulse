@@ -2,7 +2,8 @@
 
 **Corporate HSE program and compliance management, demonstrated with fictional data.**
 
-Live demo: coming soon.
+**Live demo:** [safetypulse-bk82.onrender.com](https://safetypulse-bk82.onrender.com). The free host sleeps when idle, so the first visit
+can take about a minute to wake up.
 
 SafetyPulse brings HSE programs, internal obligations and evidence, controlled procedures, stakeholder
 reviews, safety committees, actions, change management, improvement initiatives, dashboards and an
@@ -186,6 +187,7 @@ compose.yaml, Dockerfile, .env.example, .github/workflows/ci.yml
 
 ## Deployment
 
+The [live demo](https://safetypulse-bk82.onrender.com) runs on Render and Neon.
 `render.yaml` describes a single free Render web service that uses a free Neon PostgreSQL database.
 The container migrates the database before it starts serving and runs the scheduled jobs itself.
 Step-by-step instructions are in [docs/deployment.md](docs/deployment.md).

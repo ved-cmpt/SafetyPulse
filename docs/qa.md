@@ -40,7 +40,7 @@ Working means implemented and covered by the evidence named. Section numbers ref
 | FR-10 Dashboard, reports, workbook | Working | `test_exports_reporting.py`, `workbook.spec.ts` |
 | Roles, scope, workspace isolation | Working | `test_isolation_scope.py`, two-session browser test |
 | Seed data, scheduled jobs, hosting mode | Working | `test_seed.py`, `test_jobs.py`, `test_hosting.py` |
-| Public deployment | Prepared, not tested here | [deployment.md](deployment.md); only simulated locally |
+| Public deployment | Live | [safetypulse-bk82.onrender.com](https://safetypulse-bk82.onrender.com); the test suites ran locally, see [Hosted configuration](#hosted-configuration) |
 | Open and completed improvement cases, separate codes | Working | `test_cases.py`, `case.spec.ts` |
 | Case timeline, blocked reasons, next person | Working | `test_starting_case_can_be_worked_to_the_follow_up_gate`, `case.spec.ts` |
 | Outcome stays pending until follow-up ends | Working | same test; no shortcut exists |
@@ -138,7 +138,7 @@ A run can fill the limit of 200 active workspaces. Set `DEMO_MAX_ACTIVE_WORKSPAC
 
 ## Known limitations
 
-* Render and Neon were not tested. The hosted setup was simulated locally.
+* The test suites and measurements ran locally, not against the live site on Render and Neon.
 * Office files were not opened in Microsoft 365.
 * Browser tests use Chromium only. No screen reader was used; accessibility rests on automated checks, markup and keyboard
   tests.
@@ -177,4 +177,5 @@ downloaded all documents for both cases:
 | Workbook | 3.7 to 5.7 s |
 | Temporary files left behind | none |
 
-This was a local simulation. Render and Neon themselves have not been tested yet.
+These figures come from a local simulation, not from Render and Neon. The app is now live at
+[safetypulse-bk82.onrender.com](https://safetypulse-bk82.onrender.com).
