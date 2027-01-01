@@ -4,13 +4,13 @@ version = "1.0.0"
 description = "SafetyPulse corporate HSE governance demo API (fictional data)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fastapi==0.168.4",
+    "fastapi==0.170.1",
     "uvicorn[standard]==0.58.0",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
     "sqlalchemy==2.1.10",
     "alembic==1.20.1",
-    "psycopg[binary]==3.3.10",
+    "psycopg[binary]==3.3.11",
     "openpyxl==3.1.5",
     "python-docx==1.2.0",
     "python-pptx==1.0.2",
